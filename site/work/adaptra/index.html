@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AdaptRA: Adaptive ILP-based Heterogeneous CGRA sizing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f2,#0a1511);--bg2:light-dark(#e9eee8,#0e1c17);--panel:light-dark(#ffffff,#122219);
+--ink:light-dark(#0f1f19,#e4eee8);--mute:light-dark(#4a5d54,#9fb5aa);--line:light-dark(#d3ddd6,#23392f);
+--leaf:light-dark(#1b7f53,#4cc48f);--cu:light-dark(#b9561a,#f08d48);--gray:light-dark(#8b9690,#6f8178);
+--mid:color-mix(in oklab,var(--cu) 50%,var(--leaf));
+--pcb:#0c3a2c;--pcb2:#0a2f24}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(28px,3.6vw,42px)}h3{font-size:19px}
+p{margin:0 0 1em;max-width:64ch}
+a{color:inherit}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.band{padding-block:clamp(36px,5vw,72px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.alt{background:var(--bg2)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{font-size:18px;color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2.4vw,24px)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;align-items:start}
+button{font:600 15px/1.2 "Red Hat Text",system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 16px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+.next{border-color:var(--cu)!important;box-shadow:0 0 0 0 var(--cu);animation:ring 1.6s ease-out infinite}
+@keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in oklab,var(--cu) 60%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+.note{font-size:14px;color:var(--mute)}
+.hide{display:none!important}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:"Red Hat Text",sans-serif}
+
+/* guide */
+.guide{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0 0 12px}
+.guide li{display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:99px;background:var(--bg2);color:var(--mute);font-size:14.5px;font-weight:600}
+.alt .guide li{background:var(--bg)}
+.guide li span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--line);color:var(--ink);font-size:13.5px}
+.guide li.cur{background:var(--cu);color:#fff}.guide li.cur span{background:#fff;color:var(--cu)}
+.guide li.done{color:var(--leaf)}.guide li.done span{background:var(--leaf);color:#fff}
+.look{display:flex;gap:10px;align-items:flex-start;font-weight:600;margin:0 0 14px;min-height:1.6em;max-width:none}
+.look::before{content:"";flex:none;width:10px;height:10px;margin-top:.55em;border-radius:50%;background:var(--cu)}
+
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:var(--pcb2);color:#fff;padding:0 max(5vw,16px)}
+nav .wrap{display:flex;gap:6px;align-items:center;overflow-x:auto;min-height:56px}
+nav b{font-family:"Red Hat Display";font-size:19px;margin-right:14px;flex:none}
+nav a{flex:none;text-decoration:none;padding:8px 10px;border-radius:8px;color:#d7efe3;font-weight:500;font-size:15px}
+nav a:hover{background:#ffffff1a;color:#fff}
+@media(max-width:900px){nav{position:static}}
+
+/* hero */
+.hero{background:var(--pcb);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.hero p{color:#d3e7dc}
+.tag{display:inline-block;font-size:14px;color:#bfe3d0;border:1px solid #ffffff38;border-radius:99px;padding:3px 12px;margin-bottom:16px;text-decoration:none}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;margin-top:22px}
+.kpi b{display:block;font:700 clamp(30px,3.6vw,40px)/1 "Red Hat Display";color:#ffb27a}
+.kpi span{font-size:14.5px;color:#cfe5d9}
+.vs{font-size:14px;color:#a9cbb9;margin-top:16px}
+#hero-svg text{fill:#fff;font-size:15px;font-weight:600}
+#hero-svg .pe{fill:#ffffff10;stroke:#ffffff40;stroke-width:1.5}
+#hero-svg .ls{stroke-dasharray:5 4}
+#hero-svg .u{fill:#f08d48}#hero-svg .u.l{fill:#ffc8a0}#hero-svg .u.m{fill:#7fd8ad}
+#hero-svg .ut{fill:#0a2f24;font:700 17px "JetBrains Mono";text-anchor:middle;dominant-baseline:central}
+#hero-svg .cut{animation:trim 5s ease-in-out infinite}
+@keyframes trim{0%,15%{opacity:1}45%,85%{opacity:.1}100%{opacity:1}}
+
+/* how */
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.how div{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;align-items:center}
+.how svg{width:56px;height:56px}
+.how h3{margin:0 0 2px}.how p{margin:0;font-size:15.5px;color:var(--mute)}
+.ic{fill:none;stroke:var(--cu);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+/* unit chips */
+.slots{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;margin:6px 0 14px}
+.slots i{aspect-ratio:1;border-radius:6px;background:var(--bg2);border:1px solid var(--line);display:grid;place-items:center;font:700 15px "JetBrains Mono";font-style:normal;color:transparent;transition:background .25s,color .25s}
+.alt .slots i{background:var(--bg)}
+.slots i.k{background:var(--cu);border-color:var(--cu);color:#fff}
+.slots i.n{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.slab{display:flex;justify-content:space-between;gap:10px;font-weight:600;font-size:15px}
+.slab b{font:700 20px "Red Hat Display"}
+#sched text{fill:var(--mute);font-size:14px}
+#sched .op{fill:var(--leaf)}#sched .opt{fill:#fff;font:700 14px "JetBrains Mono";text-anchor:middle;dominant-baseline:central}
+#sched .cell{fill:var(--bg2);stroke:var(--line)}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stat div{background:var(--bg2);border-radius:10px;padding:10px 12px}
+.alt .stat div{background:var(--bg)}
+.stat b{display:block;font:700 24px/1.1 "Red Hat Display"}.stat span{font-size:14px;color:var(--mute)}
+.stat .w b{color:var(--cu)}
+
+/* forms */
+.forms{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px;margin-bottom:16px}
+.forms button{text-align:left;padding:14px 16px;display:grid;gap:8px;min-height:0}
+.forms button code{font:500 16px "JetBrains Mono";white-space:normal}
+.forms button[aria-pressed=true] .uu i{outline:2px solid var(--bg)}
+.uu{display:flex;flex-wrap:wrap;gap:5px;min-height:30px}
+.uu i{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;font:700 15px "JetBrains Mono";font-style:normal;color:#fff}
+.uu i.a{background:var(--cu)}.uu i.l{background:var(--mid)}.uu i.m{background:var(--leaf)}
+.uu .none{font-size:14px;color:var(--mute);align-self:center}
+.cost{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:10px;align-items:center;margin:8px 0}
+.cost .bar{height:16px;border-radius:8px;background:var(--line);overflow:hidden}.cost .bar i{display:block;height:100%;background:var(--cu);transition:width .4s}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mute);margin:4px 0 14px}
+.legend i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:5px;margin-right:6px;vertical-align:-4px;font:700 12px "JetBrains Mono";font-style:normal;color:#fff}
+
+/* solver */
+.solve{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) ;gap:14px}
+@media(max-width:620px){.solve{grid-template-columns:minmax(0,1fr)}}
+.solve .panel h3{font-size:16px;color:var(--mute);font-family:"Red Hat Text";font-weight:600;margin-bottom:10px}
+.solve .arr{border-color:var(--cu);border-width:2px}
+.loop{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px;font-weight:600;font-size:15px}
+.loop span{padding:6px 12px;border-radius:99px;background:var(--panel);border:1px solid var(--line)}
+.loop em{font-style:normal;color:var(--mute)}
+
+/* dots */
+#dots circle{transition:fill .2s}
+
+/* results */
+.hb{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:12px;align-items:center;margin:10px 0;font-size:15px}
+@media(max-width:560px){.hb{grid-template-columns:minmax(0,1fr);gap:4px}}
+.hb .tr{display:flex;align-items:center;gap:8px}
+.hb i{display:block;height:24px;border-radius:0 8px 8px 0;background:var(--gray);flex:none;transition:width .6s}
+.hb.us i{background:var(--leaf)}
+.hb span{font:500 14px "JetBrains Mono";white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips span{padding:6px 12px;border-radius:99px;font-size:14px;font-weight:600;background:var(--bg2);color:var(--mute)}
+.chips span.ok{background:var(--leaf);color:#fff}
+.chips span.tie{background:var(--line);color:var(--ink)}
+.bignum{font:700 clamp(30px,4vw,44px)/1 "Red Hat Display";color:var(--leaf);margin:4px 0 6px}
+
+/* industry */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px}
+.cards .panel svg{width:44px;height:44px;margin-bottom:10px}
+.cards .panel h3{font-size:18px;margin-bottom:4px}
+.cards .panel p{font-size:15.5px;margin:0;color:var(--mute)}
+.stack{display:grid;gap:14px;margin-top:14px}
+.stack div{display:grid;grid-template-columns:minmax(0,130px) minmax(0,1fr);gap:12px;align-items:center}
+@media(max-width:560px){.stack div{grid-template-columns:minmax(0,1fr)}}
+.stack b{color:var(--cu)}
+.badge{display:inline-flex;align-items:center;gap:8px;margin:4px 6px 4px 0;padding:8px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-weight:600;font-size:15px}
+.badge i{width:10px;height:10px;border-radius:3px;background:var(--leaf)}
+footer{background:var(--pcb);color:#d3e7dc}
+footer a{color:#fff;font-weight:600}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<style>
+.mb-home{flex:none;display:inline-flex;align-items:center;gap:6px;margin-right:10px;padding:8px 12px!important;border:1px solid #ffffff38;border-radius:8px;color:#fff!important;font-weight:600!important}
+.mb-next{background:var(--pcb2);color:#fff;padding:clamp(28px,4vw,48px) max(5vw,16px)}
+.mb-next .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.mb-next a{display:block;text-decoration:none;color:#fff;border:1px solid #ffffff30;border-radius:14px;padding:18px 20px;min-height:44px}
+.mb-next a:hover{border-color:#ffb27a;background:#ffffff0a}
+.mb-next small{display:block;color:#a9cbb9;font-size:14px;margin-bottom:4px}
+.mb-next b{font:700 20px/1.2 "Red Hat Display",system-ui,sans-serif}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+<a class="mb-home" href="/#work" aria-label="Back to all work by Mohamed Bouaziz">&larr; All work</a><b>AdaptRA</b>
+<a href="#speed">Speed matters</a><a href="#rewrite">Rewrite</a><a href="#solve">Solve</a><a href="#model">Cost model</a><a href="#results">Results</a><a href="#industry">Where it fits</a>
+</div></nav>
+
+<header class="band hero"><div class="wrap">
+<div>
+<a class="tag" href="https://arxiv.org/abs/2612.21915">AdaptRA: Adaptive ILP-based Heterogeneous CGRA sizing · arXiv 2612.21915</a>
+<h1>Build only the hardware the workload needs</h1>
+<p>A reconfigurable array where each cell keeps just the arithmetic units its programs need, sized for the speed they must run at, and chosen by a small solver.</p>
+<div class="kpis">
+<div class="kpi"><b>2.7×</b><span>more power and area removed than REVAMP (12.0 vs 4.5 points)</span></div>
+<div class="kpi"><b>9 / 9</b><span>benchmark suites cheaper than REVAMP</span></div>
+<div class="kpi"><b>3.7%</b><span>average error of the cost model</span></div>
+<div class="kpi"><b>169</b><span>designs measured after place and route</span></div>
+</div>
+<p class="vs">Three CGRA architectures (HyCUBE, ADRES, Softbrain), nine suites. Yosys and OpenROAD, 45 nm.</p>
+</div>
+<svg id="hero-svg" viewBox="0 0 600 410" role="img" aria-label="A 4 by 4 array of processing cells. Each cell has slots for an adder, a logic unit and a multiplier; the units a cell does not need fade away, leaving a lean array.">
+<g id="h-pes"></g>
+<g transform="translate(30 380)"><rect width="22" height="22" rx="4" fill="#f08d48"/><text x="30" y="16">adder</text><rect x="110" width="22" height="22" rx="4" fill="#ffc8a0"/><text x="140" y="16">logic</text><rect x="210" width="22" height="22" rx="4" fill="#7fd8ad"/><text x="240" y="16">multiplier</text><text x="350" y="16" style="fill:#a9cbb9">faded: removed</text></g>
+</svg>
+</div></header>
+
+<section class="band"><div class="wrap how">
+<div><svg viewBox="0 0 56 56" aria-hidden="true"><path class="ic" d="M8 46V30M20 46V18M32 46V24M44 46V10"/></svg><div><h3>Measure</h3><p>Count what each program needs at its speed</p></div></div>
+<div><svg viewBox="0 0 56 56" aria-hidden="true"><path class="ic" d="M10 20h30l-8-8M46 36H16l8 8"/></svg><div><h3>Rewrite</h3><p>Same math, different units</p></div></div>
+<div><svg viewBox="0 0 56 56" aria-hidden="true"><path class="ic" d="M14 30l9 9 19-21"/><rect class="ic" x="6" y="6" width="44" height="44" rx="8"/></svg><div><h3>Solve</h3><p>Pick the cheapest array that runs them all</p></div></div>
+</div></section>
+
+<section class="band alt" id="speed"><div class="wrap">
+<h2>Speed changes what you need</h2>
+<p class="lede">A loop has 4 multiplications among its 16 operations, on an array of 12 cells. How many multipliers should the array keep? It depends on how often the loop must start a new round.</p>
+<ol class="guide" id="g-sp"></ol>
+<p class="look" id="l-sp"></p>
+<div class="row" id="sp-btns" style="margin-bottom:16px"><button data-ii="1" aria-pressed="false">Every cycle</button><button data-ii="2" aria-pressed="false">Every 2 cycles</button><button data-ii="4" aria-pressed="false">Every 4 cycles</button></div>
+<div class="grid2">
+<div class="panel">
+<div class="slab"><span>Old rule (REVAMP) keeps</span><b>5</b></div>
+<div class="slots" id="s-rule"></div>
+<div class="slab"><span>The loop needs</span><b id="s-nn">–</b></div>
+<div class="slots" id="s-need"></div>
+<p class="note" style="margin:0">The old rule shares cells by each operation's share of the work. With its other setting it keeps 8.</p>
+</div>
+<div class="panel">
+<p class="note" style="margin:0 0 6px">Multiplier schedule: one row per multiplier, one column per cycle</p>
+<svg id="sched" viewBox="0 0 420 220" role="img" aria-label="The four multiplications placed on multipliers over the cycles of one round."></svg>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="rewrite"><div class="wrap">
+<h2>Same math, different hardware</h2>
+<p class="lede">One expression can be written several ways. Each way uses a different mix of units. Here is <span class="mono">3x + 5y</span>, at full speed.</p>
+<ol class="guide" id="g-rw"></ol>
+<p class="look" id="l-rw"></p>
+<div class="legend"><span><i style="background:var(--cu)">+</i>adder</span><span><i style="background:var(--mid)">&lt;&lt;</i>logic (shift)</span><span><i style="background:var(--leaf)">×</i>multiplier</span></div>
+<div class="forms" id="forms"></div>
+<div class="panel">
+<div class="cost"><span style="font-weight:600">Hardware cost of the chosen form</span><span></span></div>
+<div class="cost"><div class="bar"><i id="rw-bar" style="width:0"></i></div><b id="rw-c" class="mono">–</b></div>
+<p class="note" style="margin:0">From the paper's fitted cost model: a multiplier costs about 6 adders, a logic unit about 2.6.</p>
+</div>
+</div></section>
+
+<section class="band alt" id="solve"><div class="wrap">
+<h2>One array for every program</h2>
+<p class="lede">The array is shared, so it must hold enough of each unit for the hungriest program. Program 1 has two ways to run; program 2 needs two adders.</p>
+<ol class="guide" id="g-sv"></ol>
+<p class="look" id="l-sv"></p>
+<div class="row" style="margin-bottom:16px"><button id="sv-a">Program 1: way A</button><button id="sv-b">Program 1: way B</button><button id="sv-s">Let the solver choose</button></div>
+<div class="solve">
+<div class="panel"><h3>Program 1</h3><div class="uu" id="sv-p1"></div><p class="note" id="sv-p1n" style="margin:8px 0 0"></p></div>
+<div class="panel"><h3>Program 2</h3><div class="uu"><i class="a">+</i><i class="a">+</i></div><p class="note" style="margin:8px 0 0">2 adders</p></div>
+<div class="panel arr"><h3>Shared array</h3><div class="uu" id="sv-arr"></div><p class="note" id="sv-c" style="margin:8px 0 0"></p></div>
+</div>
+<div class="loop" id="sv-loop"><span>Solver proposes an array</span><em>→</em><span>Mapper checks every program fits</span><em>→</em><span>Misfits become new rules</span></div>
+</div></section>
+
+<section class="band" id="model"><div class="wrap">
+<h2>A cost model you can trust</h2>
+<p class="lede">Building every candidate chip for real is slow. So the solver ranks candidates with a cost model fitted to 217 synthesized designs, then the finalists are built for real.</p>
+<p class="look" id="l-cm"></p>
+<div class="row" style="margin-bottom:16px"><button id="cm-go">Check 1,000 comparisons</button></div>
+<div class="grid2">
+<div class="panel"><svg id="dots" viewBox="0 0 400 250" role="img" aria-label="1,000 dots, one per pair of designs; green when the model picked the cheaper design."></svg></div>
+<div class="stat" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><b id="cm-n">–</b><span>pairs where the model picked the cheaper design</span></div><div><b>3.7%</b><span>average error against measured power and area</span></div></div>
+</div>
+</div></section>
+
+<section class="band alt" id="results"><div class="wrap">
+<h2>Results on real layouts</h2>
+<p class="lede">Every final design was placed and routed and measured. Cost blends power and area; an array with every unit in every cell scores 100.</p>
+<ol class="guide" id="g-rs"></ol>
+<p class="look" id="l-rs"></p>
+<div class="row" id="rs-btns" style="margin-bottom:16px"><button data-a="h" aria-pressed="true">HyCUBE</button><button data-a="s" aria-pressed="false">Softbrain</button></div>
+<div class="grid2">
+<div class="panel"><div id="rs-bars"></div><p class="note" style="margin:8px 0 0" id="rs-n"></p></div>
+<div class="panel"><h3 style="font-size:16px;color:var(--mute);font-family:'Red Hat Text';font-weight:600">Suites where AdaptRA is cheaper</h3><div class="bignum" id="rs-big"></div><div class="chips" id="rs-chips"></div></div>
+</div>
+</div></section>
+
+<section class="band" id="industry"><div class="wrap">
+<h2>Where it fits</h2>
+<div class="cards">
+<div class="panel"><svg viewBox="0 0 44 44" aria-hidden="true"><rect class="ic" x="11" y="11" width="22" height="22" rx="3"/><path class="ic" d="M17 4v7M27 4v7M17 33v7M27 33v7M4 17h7M4 27h7M33 17h7M33 27h7"/></svg><h3>Accelerator design</h3><p>Size a chip from the programs it will run, not from guesswork.</p></div>
+<div class="panel"><svg viewBox="0 0 44 44" aria-hidden="true"><path class="ic" d="M24 4L10 25h11l-2 15 15-22H23z"/></svg><h3>Less power and area</h3><p>2.7× more cost removed than the established rule.</p></div>
+<div class="panel"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="ic" cx="22" cy="24" r="15"/><path class="ic" d="M22 24l7-7M22 5v4"/></svg><h3>Speed kept</h3><p>Every program keeps its target speed, checked by a real mapper.</p></div>
+<div class="panel"><svg viewBox="0 0 44 44" aria-hidden="true"><rect class="ic" x="5" y="8" width="14" height="12" rx="2"/><rect class="ic" x="25" y="8" width="14" height="12" rx="2"/><rect class="ic" x="15" y="26" width="14" height="12" rx="2"/></svg><h3>Many targets</h3><p>Tested on three CGRA styles and nine suites, from video to crypto.</p></div>
+</div>
+<h3 style="margin-top:36px">Built with</h3>
+<div class="stack" id="stack"></div>
+</div></section>
+
+<section class="mb-next"><div class="wrap">
+<a href="/work/simd-packing/"><small>Next interactive paper</small><b>Faster vector code for fixed-size kernels &rarr;</b></a>
+<a href="/#contact"><small>Like what you see?</small><b>Get in touch with Mohamed &rarr;</b></a>
+</div></section>
+<footer class="band"><div class="wrap row" style="justify-content:space-between">
+<p style="margin:0"><b style="color:#fff">AdaptRA: Adaptive ILP-based Heterogeneous CGRA sizing</b></p>
+<p style="margin:0"><a href="https://arxiv.org/abs/2612.21915">Read the paper on arXiv</a></p>
+</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const press=(btns,el)=>btns.forEach(b=>b.setAttribute('aria-pressed',b===el));
+const next=(sec,els)=>{$$('#'+sec+' .next').forEach(e=>e.classList.remove('next'));els.forEach(e=>e&&e.classList.add('next'))};
+function guide(id,steps){const ol=$('#g-'+id);if(ol)ol.innerHTML=steps.map((s,i)=>`<li><span>${i+1}</span>${s}</li>`).join('');
+ return (i,look)=>{if(ol)[...ol.children].forEach((li,j)=>{li.className=j<i?'done':j===i?'cur':'';li.firstChild.textContent=j<i?'✓':j+1});if(look!=null)$('#l-'+id).textContent=look}}
+const U={a:'+',l:'&lt;&lt;',m:'×'};
+const chips=(a,l,m)=>[...Array(a).fill('a'),...Array(l).fill('l'),...Array(m).fill('m')].map(k=>`<i class="${k}">${U[k]}</i>`).join('')||'<span class="none">none</span>';
+
+/* hero */
+{
+const L=new Set(['0,1','1,3','2,0','3,2','1,0']),M=new Set(['1,1','1,2','2,1','2,2']);let h='';
+for(let r=0;r<4;r++)for(let c=0;c<4;c++){const x=30+c*138,y=20+r*88,edge=r===0||r===3||c===0||c===3;
+ h+=`<rect class="pe${edge?' ls':''}" x="${x}" y="${y}" width="124" height="74" rx="10"/>`;
+ [['a',1],['l',L.has(r+','+c)],['m',M.has(r+','+c)]].forEach(([k,keep],i)=>{const ux=x+12+i*36,uy=y+20;
+  h+=`<g class="${keep?'':'cut'}"><rect class="u ${k}" x="${ux}" y="${uy}" width="30" height="34" rx="5"/><text class="ut" x="${ux+15}" y="${uy+17}">${k==='a'?'+':k==='l'?'&amp;':'×'}</text></g>`})}
+$('#h-pes').innerHTML=h;
+}
+
+/* speed */
+{
+const G=guide('sp',['Pick the fastest speed','Slow it down']);
+let ii=0;const seen=new Set();
+function draw(){const need=ii?Math.ceil(4/ii):0;
+ $('#s-rule').innerHTML=[...Array(12)].map((_,i)=>`<i class="${i<5?'k':''}">${i<5?'×':''}</i>`).join('');
+ $('#s-need').innerHTML=[...Array(12)].map((_,i)=>`<i class="${i<need?'n':''}">${i<need?'×':''}</i>`).join('');
+ $('#s-nn').textContent=ii?need:'–';
+ let h='';if(ii){const cw=Math.min(90,320/ii),ch=40;h+=`<text x="0" y="16">cycle →</text>`;
+  for(let c=0;c<ii;c++)h+=`<text x="${80+c*cw+cw/2}" y="16" text-anchor="middle">${c+1}</text>`;
+  for(let r=0;r<need;r++){h+=`<text x="0" y="${30+r*(ch+8)+ch/2+5}">mult ${r+1}</text>`;
+   for(let c=0;c<ii;c++){const x=80+c*cw,y=30+r*(ch+8);h+=`<rect class="cell" x="${x}" y="${y}" width="${cw-6}" height="${ch}" rx="6"/>`;
+    const k=r*ii+c;if(k<4)h+=`<rect class="op" x="${x+3}" y="${y+3}" width="${cw-12}" height="${ch-6}" rx="5"/><text class="opt" x="${x+cw/2-3}" y="${y+ch/2}">× ${k+1}</text>`}}}
+ else h=`<text x="210" y="110" text-anchor="middle">Pick a speed</text>`;
+ $('#sched').innerHTML=h;
+ const st=seen.has(1)?(seen.has(4)?2:1):0;
+ const look=!ii?'Start here: click "Every cycle", the fastest speed.':ii===1?(seen.has(4)?'Full speed: 4 multiplications side by side, so 4 multipliers. The old rule keeps 5.':'Full speed: 4 multiplications side by side, so 4 multipliers. The old rule keeps 5. Now click "Every 4 cycles".'):ii===2?'Two multipliers, each used twice per round. The old rule still keeps 5.':'One multiplier does all four, one per cycle. The old rule still keeps 5: it counts operations and never looks at speed. AdaptRA sizes from the speed.';
+ G(st,look);next('speed',st===0?[$('[data-ii="1"]')]:st===1?[$('[data-ii="4"]')]:[])}
+$$('#sp-btns button').forEach(b=>b.addEventListener('click',()=>{ii=+b.dataset.ii;seen.add(ii);press($$('#sp-btns button'),b);draw()}));
+draw();
+}
+
+/* rewrite */
+{
+const F=[['3*x + 5*y',1,0,2],['3*x + (y<<2) + y',2,1,1],['(x<<1) + x + (y<<2) + y',3,2,0]];
+const cost=f=>f[1]+2.6*f[2]+6*f[3],MAX=cost(F[0]);
+const G=guide('rw',['Try each form']);const seen=new Set();
+$('#forms').innerHTML=F.map((f,i)=>`<button data-f="${i}" aria-pressed="false"><code>${f[0].replace(/</g,'&lt;')}</code><span class="uu">${chips(f[1],f[2],f[3])}</span></button>`).join('');
+function show(i){const f=F[i],c=cost(f);seen.add(i);$('#rw-bar').style.width=c/MAX*100+'%';$('#rw-c').textContent=c.toFixed(1)+' adders';
+ const done=seen.size===3;
+ G(done?1:0,done?'Same answer, three hardware bills. Alone, the all-adds form is cheapest, but the best pick depends on the other programs sharing the chip.':`${f[1]} adder${f[1]>1?'s':''}, ${f[2]} shift${f[2]===1?'':'s'}, ${f[3]} multiplier${f[3]===1?'':'s'}. Try the ${3-seen.size} other form${3-seen.size>1?'s':''}.`);
+ next('rewrite',done?[]:$$('#forms button').filter(b=>!seen.has(+b.dataset.f)).slice(0,1))}
+$$('#forms button').forEach(b=>b.addEventListener('click',()=>{press($$('#forms button'),b);show(+b.dataset.f)}));
+G(0,'Start here: click the first form, "3*x + 5*y".');next('rewrite',[$('#forms button')]);
+}
+
+/* solver */
+{
+const W={a:[1,1],b:[3,0]};const G=guide('sv',['Try way A','Try way B','Let the solver choose']);
+const seen=new Set();let solved=false;
+function show(k){const [a,m]=W[k],A=Math.max(a,2),M=m,c=A+6*M;
+ $('#sv-p1').innerHTML=chips(a,0,m);$('#sv-p1n').textContent=`way ${k.toUpperCase()}: ${a} adder${a>1?'s':''}${m?', 1 multiplier':''}`;
+ $('#sv-arr').innerHTML=chips(A,0,M);$('#sv-c').textContent=`${A} adders${M?' + 1 multiplier':''} = cost of ${c} adders`;
+ return c}
+function ui(){const st=solved?3:seen.has('a')&&seen.has('b')?2:seen.has('a')?1:0;
+ G(st,['Start here: click "Program 1: way A".','Way A needs a multiplier, and the array must keep it. Now try way B.','Way B uses one more adder but drops the multiplier. Now let the solver choose.','The solver picks way B: an array cost of 3 instead of 8. The real solver does this for every program and every unit type at once.'][st]);
+ next('solve',[[$('#sv-a')],[$('#sv-b')],[$('#sv-s')],[]][st])}
+$('#sv-a').addEventListener('click',()=>{seen.add('a');show('a');ui()});
+$('#sv-b').addEventListener('click',()=>{seen.add('b');show('b');ui()});
+$('#sv-s').addEventListener('click',()=>{show('b');solved=true;seen.add('a');seen.add('b');ui()});
+$('#sv-p1').innerHTML='<span class="none">pick a way</span>';$('#sv-arr').innerHTML='<span class="none">–</span>';ui();
+}
+
+/* cost model */
+{
+const R=(()=>{let a=11;return()=>{a=a+0x6D2B79F5>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}})();
+const ord=[...Array(1000).keys()].map(i=>[R(),i]).sort((a,b)=>a[0]-b[0]).map(p=>p[1]);const wrong=new Set(ord.slice(0,24));
+let h='';for(let i=0;i<1000;i++){const c=i%40,r=Math.floor(i/40);h+=`<circle cx="${5+c*10}" cy="${5+r*10}" r="3.6" fill="var(--line)"/>`}
+$('#dots').innerHTML=h;const D=$$('#dots circle');let done=false;
+function look(){$('#l-cm').textContent=done?'The model picked the cheaper design in 976 of 1,000 comparisons. Good enough to search with; every final design is still measured.':'Start here: press "Check 1,000 comparisons". Each dot is one pair of designs.';next('model',done?[]:[$('#cm-go')])}
+$('#cm-go').addEventListener('click',()=>{if(done)return;let k=0,ok=0;const paint=n=>{for(let j=0;j<n&&k<1000;j++,k++){const w=wrong.has(k);D[k].setAttribute('fill',w?'var(--cu)':'var(--leaf)');if(!w)ok++}$('#cm-n').textContent=`${ok} / ${k}`};
+ if(RM){paint(1000);done=true;look();return}const f=()=>{paint(40);if(k<1000)requestAnimationFrame(f);else{done=true;look()}};f()});
+look();
+}
+
+/* results */
+{
+const D={h:{rows:[['Every unit kept',76.3],['Old rule (REVAMP)',71.8],['AdaptRA',64.3,1]],note:'Removed from the every-unit design: 4.5 points by the old rule, 12.0 by AdaptRA (2.7×).',big:'9 of 9',chips:['REVAMP','Darknet','bzip2','FreeImage','FFmpeg','Applications','Crypto','Constant DSP','Recurrences'].map(n=>[n,'ok'])},
+ s:{rows:[['Old rule (REVAMP)',61.6],['AdaptRA',55.2,1]],note:'A spatial design: one operation per cell, so the gains come from counting exactly.',big:'3 of 4',chips:[['cheaper','ok'],['cheaper','ok'],['cheaper','ok'],['within 1 point','tie']]}};
+const G=guide('rs',['HyCUBE','Softbrain']);const seen=new Set();
+function show(k){const d=D[k];seen.add(k);
+ $('#rs-bars').innerHTML=d.rows.map(([n,v,us])=>`<div class="hb${us?' us':''}"><span style="font-weight:600">${n}</span><div class="tr"><i style="width:0" data-w="${v*.8}"></i><span>${v.toFixed(1)}</span></div></div>`).join('');
+ requestAnimationFrame(()=>$$('#rs-bars i').forEach(i=>i.style.width=i.dataset.w+'%'));
+ $('#rs-n').textContent=d.note;$('#rs-big').textContent=d.big;$('#rs-chips').innerHTML=d.chips.map(([n,c])=>`<span class="${c}">${n}</span>`).join('');
+ const st=seen.has('s')?2:1;
+ G(seen.has('s')&&seen.has('h')?2:k==='h'?1:1,k==='h'?(seen.has('s')?'HyCUBE: AdaptRA is cheaper in every suite.':'HyCUBE: AdaptRA is cheaper in every one of the nine suites. Now click "Softbrain".'):'Softbrain: cheaper in 3 of 4 suites and level in the fourth.');
+ next('results',seen.has('s')?[]:[$('[data-a="s"]')])}
+$$('#rs-btns button').forEach(b=>b.addEventListener('click',()=>{press($$('#rs-btns button'),b);show(b.dataset.a)}));
+show('h');
+}
+
+/* built with */
+{
+const T=[['Method',['Integer linear program','Equality saturation (185 rewrite rules)','Fitted cost model','Mapper in the loop']],['Flow',['Yosys','OpenROAD','Nangate 45 nm','CGRA-Mapper']],['Targets',['HyCUBE','ADRES','Softbrain']],['Compared with',['REVAMP','FlexC rewriting']]];
+$('#stack').innerHTML=T.map(([h,bs])=>`<div><b>${h}</b><span>${bs.map(b=>`<span class="badge"><i></i>${b}</span>`).join('')}</span></div>`).join('');
+}
+}
+</script>
+</body>
+</html>

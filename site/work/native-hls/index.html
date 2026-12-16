@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Native FPGA Hard-Block Implementation from High-Level Synthesis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f2,#0a1511);--bg2:light-dark(#e9eee8,#0e1c17);--panel:light-dark(#ffffff,#122219);
+--ink:light-dark(#0f1f19,#e4eee8);--mute:light-dark(#4a5d54,#9fb5aa);--line:light-dark(#d3ddd6,#23392f);
+--leaf:light-dark(#1b7f53,#4cc48f);--cu:light-dark(#b9561a,#f08d48);--gray:light-dark(#8b9690,#6f8178);
+--pcb:#0c3a2c;--pcb2:#0a2f24}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(28px,3.6vw,42px)}h3{font-size:19px}
+p{margin:0 0 1em;max-width:64ch}
+a{color:inherit}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.band{padding-block:clamp(36px,5vw,72px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.alt{background:var(--bg2)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{font-size:18px;color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2.4vw,24px)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;align-items:start}
+button{font:600 15px/1.2 "Red Hat Text",system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 16px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+.next{border-color:var(--cu)!important;box-shadow:0 0 0 0 var(--cu);animation:ring 1.6s ease-out infinite}
+@keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in oklab,var(--cu) 60%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+.note{font-size:14px;color:var(--mute)}
+.hide{display:none!important}
+svg text{font-family:"Red Hat Text",sans-serif}
+.big{font:700 clamp(30px,4vw,44px)/1 "Red Hat Display",sans-serif}
+
+/* guide */
+.guide{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0 0 12px}
+.guide li{display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:99px;background:var(--bg2);color:var(--mute);font-size:14.5px;font-weight:600}
+.alt .guide li{background:var(--bg)}
+.guide li span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--line);color:var(--ink);font-size:13.5px}
+.guide li.cur{background:var(--cu);color:#fff}.guide li.cur span{background:#fff;color:var(--cu)}
+.guide li.done{color:var(--leaf)}.guide li.done span{background:var(--leaf);color:#fff}
+.look{display:flex;gap:10px;align-items:flex-start;font-weight:600;margin:0 0 14px;min-height:1.6em;max-width:none}
+.look::before{content:"";flex:none;width:10px;height:10px;margin-top:.55em;border-radius:50%;background:var(--cu)}
+
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:var(--pcb2);color:#fff;padding:0 max(5vw,16px)}
+nav .wrap{display:flex;gap:6px;align-items:center;overflow-x:auto;min-height:56px}
+nav b{font-family:"Red Hat Display";font-size:19px;margin-right:14px;flex:none}
+nav a{flex:none;text-decoration:none;padding:8px 10px;border-radius:8px;color:#d7efe3;font-weight:500;font-size:15px}
+nav a:hover{background:#ffffff1a;color:#fff}
+@media(max-width:900px){nav{position:static}}
+
+/* hero */
+.hero{background:var(--pcb);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.hero p{color:#d3e7dc}
+.tag{display:inline-block;font-size:14px;color:#bfe3d0;border:1px solid #ffffff38;border-radius:99px;padding:3px 12px;margin-bottom:16px;text-decoration:none}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;margin-top:22px}
+.kpi b{display:block;font:700 clamp(30px,3.6vw,40px)/1 "Red Hat Display";color:#ffb27a}
+.kpi span{font-size:14.5px;color:#cfe5d9}
+.vs{font-size:14px;color:#a9cbb9;margin-top:16px}
+#hero-svg{width:100%;height:auto;display:block}
+#hero-svg .cl{fill:#ffffff12}#hero-svg .cdsp{fill:#ffffff26}#hero-svg .cbram{fill:#ffffff1c}
+#hero-svg .on{fill:#f08d48}#hero-svg .onb{fill:#7fd8ad}
+#hero-svg .lk{stroke:#fff;stroke-width:4;stroke-linecap:round}
+#hero-svg .wire{fill:none;stroke:#7fd8ad;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#hero-svg .pulse{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-dasharray:6 70;animation:flow 2.2s linear infinite}
+#hero-svg text{fill:#fff;font-size:16px;font-weight:600}
+#hero-svg .lbl{fill:#0a2f24;stroke:#ffffff55}
+@keyframes flow{to{stroke-dashoffset:-76}}
+
+/* how */
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.how div{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;align-items:center}
+.how svg{width:56px;height:56px}
+.how h3{margin:0 0 2px}.how p{margin:0;font-size:15.5px;color:var(--mute)}
+.ic{fill:none;stroke:var(--cu);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+/* fir */
+#fir,#mg{width:100%;height:auto;display:block;touch-action:manipulation}
+#fir .blk{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+#fir .blk-t{fill:var(--ink);font:700 18px "JetBrains Mono";text-anchor:middle;dominant-baseline:central}
+#fir .fab{fill:var(--bg2);stroke:var(--line)}
+#fir .fab-t{fill:var(--mute);font-size:14px}
+#fir .lk{stroke:var(--cu);stroke-width:6;stroke-linecap:round}
+#fir .det{fill:none;stroke:var(--gray);stroke-width:3;stroke-dasharray:6 5}
+#fir .reg{fill:var(--gray)}
+#fir .hit{cursor:pointer}#fir .hit rect{fill:transparent}
+#fir .hit circle{fill:var(--panel);stroke:var(--cu);stroke-width:2.5}
+#fir .hit text{fill:var(--cu);font:700 18px "Red Hat Text";text-anchor:middle;dominant-baseline:central;pointer-events:none}
+#fir .hit.armed circle{animation:blink 1.2s ease-in-out infinite}
+@keyframes blink{50%{fill:var(--cu)}}
+#fir .dot{fill:var(--cu)}
+.meter{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 96px;gap:10px;align-items:center;margin:10px 0;font-size:15px}
+.meter .bar{height:14px;background:var(--line);border-radius:7px;overflow:hidden}.meter .bar i{display:block;height:100%;background:var(--cu);transition:width .35s}
+.meter b{text-align:right}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:6px}
+.stat div{background:var(--bg2);border-radius:10px;padding:10px 12px}
+.alt .stat div{background:var(--bg)}
+.stat b{display:block;font:700 24px/1.1 "Red Hat Display"}.stat span{font-size:14px;color:var(--mute)}
+
+/* pack */
+.dsps{display:flex;flex-wrap:wrap;gap:6px;min-height:120px;align-content:flex-start}
+.dsp{display:grid;grid-template-rows:repeat(3,1fr);gap:2px;width:30px;height:44px;padding:3px;border:2px solid var(--ink);border-radius:6px;background:var(--panel)}
+.dsp i{border-radius:2px;background:var(--line)}
+.dsp i.f{background:var(--cu)}
+.dsp.in{animation:pop .35s ease-out both}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+
+/* margin */
+#mg .tick{fill:var(--leaf)}#mg .mar{fill:var(--gray);opacity:.5}
+#mg .need{stroke:var(--cu);stroke-width:3}
+#mg text{fill:var(--ink);font-size:14px}
+#mg .dspb{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+#mg .rg{fill:var(--cu)}#mg .rg.out{fill:var(--gray)}
+#mg .fab{fill:var(--bg2);stroke:var(--line)}
+#mg .w{stroke:var(--ink);stroke-width:2;fill:none}
+input[type=range]{width:100%;accent-color:var(--cu);min-height:44px}
+
+/* bars */
+.hb{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr);gap:10px;align-items:center;margin:8px 0;font-size:15px}
+.hb .tr{display:flex;align-items:center;gap:8px}
+.hb i{display:block;height:20px;border-radius:0 8px 8px 0;background:var(--gray);flex:none;transition:width .5s}
+.hb.us i{background:var(--leaf)}
+.hb span{font:500 14px "JetBrains Mono";white-space:nowrap}
+.hb .fail{font:600 14px "Red Hat Text";color:var(--cu);white-space:normal}
+
+/* tools */
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px}
+.res .panel h3{font-size:16px;color:var(--mute);font-family:"Red Hat Text";font-weight:600;margin:0}
+.res .panel .k{font-size:15px;margin:2px 0 0}
+.res .val{font:700 clamp(30px,3.6vw,40px)/1 "Red Hat Display";margin:12px 0 6px;transition:color .3s}
+.res.g .val{color:var(--leaf)}
+.res .note{margin:0}
+
+/* industry */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px}
+.cards .panel svg{width:44px;height:44px;margin-bottom:10px}
+.cards .panel h3{font-size:18px;margin-bottom:4px}
+.cards .panel p{font-size:15.5px;margin:0;color:var(--mute)}
+.stack{display:grid;gap:14px;margin-top:14px}
+.stack div{display:grid;grid-template-columns:minmax(0,130px) minmax(0,1fr);gap:12px;align-items:center}
+@media(max-width:560px){.stack div{grid-template-columns:minmax(0,1fr)}}
+.stack b{color:var(--cu)}
+.badge{display:inline-flex;align-items:center;gap:8px;margin:4px 6px 4px 0;padding:8px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-weight:600;font-size:15px}
+.badge i{width:10px;height:10px;border-radius:3px;background:var(--leaf)}
+footer{background:var(--pcb);color:#d3e7dc}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<style>
+.mb-home{flex:none;display:inline-flex;align-items:center;gap:6px;margin-right:10px;padding:8px 12px!important;border:1px solid #ffffff38;border-radius:8px;color:#fff!important;font-weight:600!important}
+.mb-next{background:var(--pcb2);color:#fff;padding:clamp(28px,4vw,48px) max(5vw,16px)}
+.mb-next .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.mb-next a{display:block;text-decoration:none;color:#fff;border:1px solid #ffffff30;border-radius:14px;padding:18px 20px;min-height:44px}
+.mb-next a:hover{border-color:#ffb27a;background:#ffffff0a}
+.mb-next small{display:block;color:#a9cbb9;font-size:14px;margin-bottom:4px}
+.mb-next b{font:700 20px/1.2 "Red Hat Display",system-ui,sans-serif}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+<a class="mb-home" href="/#work" aria-label="Back to all work by Mohamed Bouaziz">&larr; All work</a><b>Native HLS</b>
+<a href="#detour">The detour</a><a href="#pack">Packing</a><a href="#margin">Timing</a><a href="#matmul">Matrix multiply</a><a href="#tools">In your tools</a><a href="#industry">Where it fits</a>
+</div></nav>
+
+<header class="band hero"><div class="wrap">
+<div>
+<a class="tag" href="https://arxiv.org/abs/2611.25281">Native FPGA Hard-Block Implementation from High-Level Synthesis · arXiv 2611.25281</a>
+<h1>Hand-written hardware quality, straight from C++</h1>
+<p>A C++ template library and an automatic flow that make high-level synthesis use the FPGA's math and memory blocks to the full, without changing the compiler.</p>
+<div class="kpis">
+<div class="kpi"><b>2.4–4.5×</b><span>fewer LUTs than AutoSA matrix multiply, same or higher speed</span></div>
+<div class="kpi"><b>3 per block</b><span>INT8 multiply-adds, matching hand-written RTL (HLS: 1.29 at most)</span></div>
+<div class="kpi"><b>up to 2.7×</b><span>fewer LUTs inside hls4ml, Allo and Stream-HLS</span></div>
+<div class="kpi"><b>0</b><span>changes to the HLS compiler</span></div>
+</div>
+<p class="vs">AMD Versal VCK5000, Vitis HLS and Vivado 2022.1, 300 MHz.</p>
+</div>
+<svg id="hero-svg" viewBox="0 0 600 410" role="img" aria-label="An FPGA die. A column of math blocks is lit in copper, chained by their built-in links, fed by a packed memory block; the general logic around them stays free.">
+<g id="h-cells"></g><g id="h-on"></g>
+<path class="wire" d="M191 168H230V48H270"/><path class="wire" d="M191 228H240V288H270"/>
+<g id="h-links"></g>
+<path id="h-pulse" class="pulse" d="M280.5 24V396"/>
+<rect class="lbl" x="330" y="36" width="248" height="58" rx="8"/><text x="342" y="60">Math blocks chained by</text><text x="342" y="82">their built-in links</text>
+<rect class="lbl" x="18" y="300" width="214" height="34" rx="8"/><text x="30" y="323">Memory, fully packed</text>
+<rect class="lbl" x="330" y="330" width="248" height="34" rx="8"/><text x="342" y="353">General logic left free</text>
+</svg>
+</div></header>
+
+<section class="band"><div class="wrap how">
+<div><svg viewBox="0 0 56 56" aria-hidden="true"><path class="ic" d="M18 14L8 28l10 14M38 14l10 14-10 14M31 10l-6 36"/></svg><div><h3>Write</h3><p>Swap an operator for a template call</p></div></div>
+<div><svg viewBox="0 0 56 56" aria-hidden="true"><circle class="ic" cx="28" cy="30" r="18"/><path class="ic" d="M28 30l8-8M28 8v4"/></svg><div><h3>Tune</h3><p>The flow picks timing settings</p></div></div>
+<div><svg viewBox="0 0 56 56" aria-hidden="true"><path class="ic" d="M14 30l9 9 19-21"/><rect class="ic" x="6" y="6" width="44" height="44" rx="8"/></svg><div><h3>Patch</h3><p>Small, verified fixes to the hardware</p></div></div>
+</div></section>
+
+<section class="band alt" id="detour"><div class="wrap">
+<h2>HLS takes a detour through general logic</h2>
+<p class="lede">FPGA math blocks have built-in links to their neighbours. HLS often skips them and routes the sums through general logic instead. Here is a 64-tap filter, 8 taps shown.</p>
+<ol class="guide" id="g-fir"></ol>
+<p class="look" id="l-fir"></p>
+<div class="row" style="margin-bottom:12px"><button id="fir-run">Run plain HLS</button><button id="fir-all">Connect them for me</button><button id="fir-reset">Start over</button></div>
+<div class="panel">
+<svg id="fir" viewBox="0 0 540 250" role="img" aria-label="Eight math blocks in a row. Missing links send sums down through general logic and back."></svg>
+</div>
+<div class="grid2" style="margin-top:16px">
+<div>
+<div class="meter"><span>Built-in links used</span><div class="bar"><i id="f-lk"></i></div><b id="f-lk-t"></b></div>
+<div class="meter"><span>General logic</span><div class="bar"><i id="f-lg" style="background:var(--gray)"></i></div><b id="f-lg-t"></b></div>
+</div>
+<div class="stat" id="f-stat"></div>
+</div>
+</div></section>
+
+<section class="band" id="pack"><div class="wrap">
+<h2>Three multiplies in one block</h2>
+<p class="lede">A Versal math block can do three 8-bit multiply-adds at once. Same job each time: 36 multiply-adds per clock tick.</p>
+<ol class="guide" id="g-pack"></ol>
+<p class="look" id="l-pack"></p>
+<div class="row" id="pk-btns" style="margin-bottom:16px">
+<button data-p="hls" aria-pressed="true">Plain HLS</button>
+<button data-p="rtl" aria-pressed="false">Hand-written RTL</button>
+<button data-p="us" aria-pressed="false">Our C++ templates</button>
+</div>
+<div class="grid2">
+<div class="panel"><div class="dsps" id="dsps"></div><p class="note" style="margin:12px 0 0">Each box is one math block; each copper bar is one multiply-add.</p></div>
+<div class="stat" id="pk-stat" style="grid-template-columns:repeat(3,minmax(0,1fr))"></div>
+</div>
+</div></section>
+
+<section class="band alt" id="margin"><div class="wrap">
+<h2>A safety margin that costs registers</h2>
+<p class="lede">HLS keeps a safety margin on every clock tick. Too much margin, and a floating-point multiply-add looks too slow for the math block, so HLS adds an extra register outside it.</p>
+<ol class="guide" id="g-mg"></ol>
+<p class="look" id="l-mg"></p>
+<div class="grid2">
+<div class="panel">
+<label for="mg-u"><b>Safety margin: <span id="mg-v"></span></b></label>
+<input type="range" id="mg-u" min="10" max="35" step="1" value="27">
+<svg id="mg" viewBox="0 0 520 250" role="img" aria-label="One clock tick split into working time and safety margin, and a math block with its result register inside or outside."></svg>
+</div>
+<div>
+<p class="note" style="margin:0">Flip-flops for a 9-lane FP32 multiply-add</p>
+<p class="big" id="mg-ff" style="margin:8px 0 12px"></p>
+<p id="mg-msg" style="font-weight:600"></p>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="matmul"><div class="wrap">
+<h2>Matrix multiply: lean at every size</h2>
+<p class="lede">Against AutoSA systolic arrays, at the same peak rate, clock and memory ports. Bars show LUTs used.</p>
+<ol class="guide" id="g-mm"></ol>
+<p class="look" id="l-mm"></p>
+<div class="row" id="mm-btns" style="margin-bottom:16px"><button data-s="s" aria-pressed="true">256 multiply-adds per tick</button><button data-s="l" aria-pressed="false">1,536 per tick</button></div>
+<div class="panel" id="mm-body"></div>
+</div></section>
+
+<section class="band alt" id="tools"><div class="wrap">
+<h2>Drop it into tools you already use</h2>
+<p class="lede">The templates replace a kernel's arithmetic inside existing compilers. The rest of their design stays the same.</p>
+<p class="look" id="l-tl"></p>
+<div class="row" id="tl-btns" style="margin-bottom:16px"><button data-v="o" aria-pressed="true">Original</button><button data-v="g" aria-pressed="false">With our templates</button></div>
+<div class="res" id="tl">
+<div class="panel"><h3>hls4ml</h3><p class="k">8-bit convolution layer</p><div class="val" id="t1"></div><p class="note">multiply-adds per math block per tick</p><p class="note" id="t1n"></p></div>
+<div class="panel"><h3>Allo</h3><p class="k">FP32 matrix multiply</p><div class="val" id="t2"></div><p class="note">flip-flops, same schedule</p><p class="note" id="t2n"></p></div>
+<div class="panel"><h3>Stream-HLS</h3><p class="k">Transformer feed-forward block</p><div class="val" id="t3"></div><p class="note">run time in cycles</p><p class="note" id="t3n"></p></div>
+</div>
+</div></section>
+
+<section class="band" id="industry"><div class="wrap">
+<h2>Where it fits</h2>
+<div class="cards">
+<div class="panel"><svg viewBox="0 0 44 44" aria-hidden="true"><path class="ic" d="M15 12L6 22l9 10M29 12l9 10-9 10M25 8l-6 28"/></svg><h3>Keep your C++ flow</h3><p>Swap in a template call; the rest of the design stays as it is.</p></div>
+<div class="panel"><svg viewBox="0 0 44 44" aria-hidden="true"><rect class="ic" x="11" y="11" width="22" height="22" rx="3"/><path class="ic" d="M17 4v7M27 4v7M17 33v7M27 33v7M4 17h7M4 27h7M33 17h7M33 27h7"/></svg><h3>RTL quality, no RTL</h3><p>Matches expert hand-written designs, written in C++.</p></div>
+<div class="panel"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="ic" cx="22" cy="24" r="15"/><path class="ic" d="M22 24l7-7M22 5v4"/></svg><h3>Easier timing closure</h3><p>Less general logic sitting between the blocks.</p></div>
+<div class="panel"><svg viewBox="0 0 44 44" aria-hidden="true"><path class="ic" d="M8 14h28M8 22h28M8 30h18"/><circle class="ic" cx="34" cy="31" r="5"/></svg><h3>Fits ML toolchains</h3><p>Drops into hls4ml, Allo and Stream-HLS.</p></div>
+</div>
+<h3 style="margin-top:36px">Built with</h3>
+<div class="stack" id="stack"></div>
+</div></section>
+
+<section class="mb-next"><div class="wrap">
+<a href="/work/adaptra/"><small>Next interactive paper</small><b>Build only the hardware the workload needs &rarr;</b></a>
+<a href="/#contact"><small>Like what you see?</small><b>Get in touch with Mohamed &rarr;</b></a>
+</div></section>
+<footer class="band"><div class="wrap row" style="justify-content:space-between">
+<p style="margin:0"><b style="color:#fff">Native FPGA Hard-Block Implementation from High-Level Synthesis</b></p>
+<p style="margin:0"><a href="https://arxiv.org/abs/2611.25281" style="color:#fff;font-weight:600">Read the paper on arXiv</a></p>
+</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt=n=>n.toLocaleString('en-US');
+const press=(btns,el)=>btns.forEach(b=>b.setAttribute('aria-pressed',b===el));
+const next=(sec,els)=>{$$('#'+sec+' .next').forEach(e=>e.classList.remove('next'));els.forEach(e=>e&&e.classList.add('next'))};
+function guide(id,steps){const ol=$('#g-'+id);if(ol)ol.innerHTML=steps.map((s,i)=>`<li><span>${i+1}</span>${s}</li>`).join('');
+ return (i,look)=>{if(ol)[...ol.children].forEach((li,j)=>{li.className=j<i?'done':j===i?'cur':'';li.firstChild.textContent=j<i?'✓':j+1});if(look!=null)$('#l-'+id).textContent=look}}
+const stats=(el,items)=>{$(el).innerHTML=items.map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')};
+
+/* hero */
+{
+let h='';
+for(let c=0;c<23;c++){const t=c%7===3?'dsp':c%7===6?'bram':'lut';for(let r=0;r<13;r++){const x=20+c*25,y=20+r*30;if(t==='lut')h+=`<rect class="cl" x="${x}" y="${y}" width="21" height="26" rx="3"/>`;else if(r%2===0)h+=`<rect class="c${t}" x="${x}" y="${y}" width="21" height="56" rx="3"/>`}}
+$('#h-cells').innerHTML=h;
+let on='';for(let r=0;r<13;r+=2)on+=`<rect class="on" x="270" y="${20+r*30}" width="21" height="56" rx="3"/>`;
+on+=`<rect class="onb" x="170" y="140" width="21" height="56" rx="3"/><rect class="onb" x="170" y="200" width="21" height="56" rx="3"/>`;
+$('#h-on').innerHTML=on;
+let lk='';for(let r=0;r<12;r+=2)lk+=`<line class="lk" x1="280.5" y1="${20+r*30+52}" x2="280.5" y2="${20+r*30+64}"/>`;
+$('#h-links').innerHTML=lk;
+if(RM)$('#h-pulse').remove();
+}
+
+/* fir */
+{
+const svg=$('#fir'),N=8,X=i=>16+i*66,Y=40,H=60,CY=70,FY=190;
+const HLS=[1,0,1,0,1,0,1];
+const G=guide('fir',['Run plain HLS','Reconnect the missing links','Compare']);
+let links,stage,raf=null,t0=0,vis=false;
+function path(){let d=`M0 ${CY}`;for(let i=0;i<N;i++){d+=` L${X(i)+30} ${CY}`;if(i<N-1){if(links[i])d+=` L${X(i+1)+14} ${CY}`;else d+=` L${X(i)+30} ${FY} L${X(i+1)+14} ${FY} L${X(i+1)+14} ${CY}`}}return d+` L540 ${CY}`}
+function draw(){
+ const miss=links.filter(v=>!v).length,on=links.length-miss;
+ let h=`<rect class="fab" x="4" y="160" width="532" height="78" rx="10"/><text class="fab-t" x="16" y="228">General logic: registers and adders built from LUTs</text>`;
+ links.forEach((v,i)=>{const a=X(i)+44,b=X(i+1);
+  if(v)h+=`<line class="lk" x1="${a}" y1="${CY}" x2="${b}" y2="${CY}"/>`;
+  else{h+=`<path class="det" d="M${X(i)+30} ${Y+H}V${FY}H${X(i+1)+14}V${Y+H}"/>`;
+   const m=(X(i)+30+X(i+1)+14)/2;h+=`<rect class="reg" x="${m-16}" y="${FY-9}" width="12" height="18" rx="2"/><rect class="reg" x="${m+4}" y="${FY-9}" width="12" height="18" rx="2"/>`;
+   h+=`<g class="hit${stage===1?' armed':''}" data-i="${i}" tabindex="0" role="button" aria-label="Reconnect link ${i+1}"><rect x="${a-4}" y="${Y}" width="${b-a+8}" height="${H}"/><circle cx="${(a+b)/2}" cy="${CY}" r="11"/><text x="${(a+b)/2}" y="${CY}">+</text></g>`}});
+ for(let i=0;i<N;i++)h+=`<rect class="blk" x="${X(i)}" y="${Y}" width="44" height="${H}" rx="8"/><text class="blk-t" x="${X(i)+22}" y="${CY}">×+</text>`;
+ h+=`<path id="fir-p" d="${path()}" fill="none"/><g id="fir-dots"></g>`;
+ svg.innerHTML=h;
+ $('#f-lk').style.width=on/7*100+'%';$('#f-lk-t').textContent=on===7?'all':`${Math.round(on/7*100)}%`;
+ const frac=miss/3;$('#f-lg').style.width=(7+93*frac)+'%';
+ $('#f-lg-t').textContent=miss===3?'1,008 LUTs':miss===0?'70 LUTs':'shrinking';
+ stats('#f-stat',miss===0?[['70','LUTs'],['0','flip-flops'],['64','math blocks']]:[['1,008','LUTs'],['6,523','shift registers and flip-flops'],['64','math blocks']]);
+ const look=stage===0?'Start here: press "Run plain HLS" and follow the copper dots.':stage===1?`See the dots drop into general logic? Click the ${miss} "+" link${miss===1?'':'s'} to keep the sums inside the blocks.`:'Native: every sum stays in the blocks. 1,008 LUTs down to 70, same 64 math blocks.';
+ G(stage,look);
+ next('detour',stage===0?[$('#fir-run')]:[]);
+}
+function anim(t){if(!vis||RM){raf=null;return}
+ const p=$('#fir-p'),g=$('#fir-dots');if(p&&g){const L=p.getTotalLength(),sp=140,k=3;let h='';for(let j=0;j<k;j++){const d=((t/1000*sp)+j*L/k)%L,pt=p.getPointAtLength(d);h+=`<circle class="dot" cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="7"/>`}g.innerHTML=h}
+ raf=requestAnimationFrame(anim)}
+function start(){if(!raf&&vis&&!RM&&stage>0)raf=requestAnimationFrame(anim)}
+function reset(){links=[...HLS];stage=0;draw()}
+function connect(i){if(stage!==1||links[i])return;links[i]=1;if(links.every(v=>v))stage=2;draw()}
+svg.addEventListener('click',e=>{const g=e.target.closest('.hit');if(g)connect(+g.dataset.i)});
+svg.addEventListener('keydown',e=>{const g=e.target.closest('.hit');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();connect(+g.dataset.i)}});
+$('#fir-run').addEventListener('click',()=>{if(stage===0){stage=1;draw()}start()});
+$('#fir-all').addEventListener('click',()=>{if(stage===0)stage=1;links=links.map(()=>1);stage=2;draw();start()});
+$('#fir-reset').addEventListener('click',reset);
+reset();
+const io=new IntersectionObserver(es=>{vis=es[0].isIntersecting;start()});io.observe($('#detour'));
+}
+
+/* pack */
+{
+const P={hls:{n:28,f:[...Array(4).fill(3),...Array(24).fill(1)],stat:[['28','math blocks'],['1.29','per block'],['224','LUTs']]},
+ rtl:{n:12,f:Array(12).fill(3),stat:[['12','math blocks'],['3.00','per block'],['190','LUTs']]},
+ us:{n:12,f:Array(12).fill(3),stat:[['12','math blocks'],['3.00','per block'],['152','LUTs']]}};
+const LK={hls:'Start here: plain HLS needs 28 blocks, most doing one multiply. Click "Hand-written RTL".',rtl:'An expert writing RTL by hand packs three per block: 12 blocks. Now click "Our C++ templates".',us:'Our C++ templates match the hand-written design, with fewer LUTs (152 vs 190) and fewer registers (144 vs 387).'};
+const G=guide('pack',['Plain HLS','Hand-written RTL','Our C++ templates']);
+const seen=new Set(['hls']);
+function show(k){const d=P[k];
+ $('#dsps').innerHTML=d.f.map((f,i)=>`<div class="dsp${RM?'':' in'}" style="animation-delay:${i*18}ms">${[0,1,2].map(j=>`<i class="${j<f?'f':''}"></i>`).join('')}</div>`).join('');
+ stats('#pk-stat',d.stat);seen.add(k);
+ G(k==='hls'?0:k==='rtl'?1:3,LK[k]);
+ next('pack',k==='hls'?[$('[data-p=rtl]')]:k==='rtl'?[$('[data-p=us]')]:[]);
+}
+$$('#pk-btns button').forEach(b=>b.addEventListener('click',()=>{press($$('#pk-btns button'),b);show(b.dataset.p)}));
+show('hls');
+}
+
+/* margin */
+{
+const T=3.33,NEED=2.83,svg=$('#mg'),inp=$('#mg-u');
+const G=guide('mg',['Drag the margin down','See the register move inside']);
+function draw(){const u=+inp.value/100,B=T*(1-u),fits=B>=NEED-1e-9,W=480,x0=20,sx=W/T;
+ $('#mg-v').textContent=`${Math.round(u*100)}% of the clock tick (${(T*u).toFixed(2)} ns)`;
+ const nx=x0+NEED*sx;
+ let h=`<text x="${x0}" y="20">One clock tick at 300 MHz: 3.33 ns</text>
+ <rect class="tick" x="${x0}" y="32" width="${B*sx}" height="30" rx="4"/><rect class="mar" x="${x0+B*sx}" y="32" width="${(T-B)*sx}" height="30" rx="4"/>
+ <text x="${x0+6}" y="52" style="fill:#fff;font-weight:600">time to work: ${B.toFixed(2)} ns</text>
+ <line class="need" x1="${nx}" y1="26" x2="${nx}" y2="72"/><text x="${nx}" y="88" style="text-anchor:end;fill:var(--cu);font-weight:600">FP32 multiply-add needs 2.83 ns</text>
+ <rect class="fab" x="${x0}" y="108" width="${W}" height="128" rx="10"/><text x="${x0+12}" y="226" style="fill:var(--mute)">General logic</text>
+ <rect class="dspb" x="${x0+70}" y="120" width="190" height="84" rx="10"/><text x="${x0+86}" y="140" style="font-weight:600">Math block</text>
+ <text x="${x0+110}" y="174" style="font:700 22px 'JetBrains Mono'">+</text>
+ <path class="w" d="M${x0} 166H${x0+100}M${x0+128} 166H${fits?x0+180:x0+260}${fits?'':`H${x0+330}`}M${fits?x0+204:x0+354} 166H${x0+W}"/>
+ <rect class="rg${fits?'':' out'}" x="${fits?x0+180:x0+330}" y="150" width="24" height="32" rx="3"/>
+ <text x="${fits?x0+192:x0+342}" y="${fits?140:140}" style="text-anchor:middle;font-size:13px;fill:${fits?'var(--cu)':'var(--mute)'};font-weight:600">${fits?'register inside':'extra register'}</text>`;
+ svg.innerHTML=h;
+ $('#mg-ff').textContent=fits?'38':'728';
+ $('#mg-msg').textContent=fits?'The multiply-add now fits the tick, so its register stays inside the math block. The flow finds this setting (15%) automatically.':'HLS default margin is 27%. The multiply-add does not fit, so registers pile up in general logic.';
+ G(fits?2:0,fits?'That is the whole fix: a smaller margin, chosen per kernel by the flow.':'Start here: drag the margin slider to the left.');
+ next('margin',[]);
+}
+inp.addEventListener('input',draw);draw();
+}
+
+/* matmul */
+{
+const D={s:{rows:[['Our templates',9466,'100% of peak',1],['AutoSA, leanest layout',22759,'95.4% of peak'],['AutoSA, classic layout',70022,'99.3% of peak']],max:70022},
+ l:{rows:[['Our templates',22385,'99.8% of peak',1],['AutoSA, leanest layout',101536,'97.7% of peak'],['AutoSA, classic layout',null,'Does not fit: needs 998 memory blocks, the chip has 967']],max:101536}};
+const G=guide('mm',['Small size','Large size']);
+function show(k){const d=D[k];
+ $('#mm-body').innerHTML=d.rows.map(([n,v,p,us])=>`<div class="hb${us?' us':''}"><span style="font:600 15px 'Red Hat Text'">${n}</span><div class="tr">${v?`<i style="width:${Math.max(2,v/d.max*70)}%"></i><span>${fmt(v)} LUTs · ${p}</span>`:`<span class="fail">${p}</span>`}</div></div>`).join('');
+ if(k==='s'){G(0,'Start here: 2.4× fewer LUTs than the leanest AutoSA layout. Now try the large size.');next('matmul',[$('[data-s=l]')])}
+ else{G(2,'At 6× the size: 4.5× fewer LUTs, and the classic layout no longer fits on the chip.');next('matmul',[])}
+}
+$$('#mm-btns button').forEach(b=>b.addEventListener('click',()=>{press($$('#mm-btns button'),b);show(b.dataset.s)}));
+show('s');
+}
+
+/* tools */
+{
+const V={o:['0.80','305','100%'],g:['2.41','190','50%']};
+const N={o:['',' ',' '],g:['Half the math blocks, 1.5× fewer cycles, 6× fewer memory blocks','38% fewer, for 17 more LUTs','2× faster; 1.5× in GEMM and 2mm']};
+function show(v){$('#tl').classList.toggle('g',v==='g');['t1','t2','t3'].forEach((id,i)=>{$('#'+id).textContent=V[v][i];$('#'+id+'n').textContent=N[v][i]});
+ $('#l-tl').textContent=v==='o'?'Start here: these are the original tools. Click "With our templates".':'Same tools, same designs, only the arithmetic swapped for templates.';
+ next('tools',v==='o'?[$('[data-v=g]')]:[])}
+$$('#tl-btns button').forEach(b=>b.addEventListener('click',()=>{press($$('#tl-btns button'),b);show(b.dataset.v)}));
+show('o');
+}
+
+/* built with */
+{
+const T=[['Hardware',['AMD Versal','DSP58 blocks','BRAM / UltraRAM cascades','Vivado']],['HLS',['Vitis HLS','C++ templates','Pragmas','Verified RTL patches']],['Frameworks',['hls4ml','Allo','Stream-HLS','FINN','AutoSA']]];
+$('#stack').innerHTML=T.map(([h,bs])=>`<div><b>${h}</b><span>${bs.map(b=>`<span class="badge"><i></i>${b}</span>`).join('')}</span></div>`).join('');
+}
+}
+</script>
+</body>
+</html>

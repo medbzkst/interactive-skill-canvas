@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bottom-Up FPGA Reconfigurable Accelerator Overlay Generation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700&family=Red+Hat+Text:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f6f2,#0a1511);--bg2:light-dark(#e9eee8,#0e1c17);--panel:light-dark(#ffffff,#122219);
+--ink:light-dark(#0f1f19,#e4eee8);--mute:light-dark(#4a5d54,#9fb5aa);--line:light-dark(#d3ddd6,#23392f);
+--leaf:light-dark(#1b7f53,#4cc48f);--cu:light-dark(#b9561a,#f08d48);--gray:light-dark(#8b9690,#6f8178);
+--pcb:#0c3a2c;--pcb2:#0a2f24}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(28px,3.6vw,42px)}h3{font-size:19px}
+p{margin:0 0 1em;max-width:64ch}
+a{color:inherit}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.band{padding-block:clamp(36px,5vw,72px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.alt{background:var(--bg2)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{font-size:18px;color:var(--mute)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,2.4vw,24px)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;align-items:start}
+button{font:600 15px/1.2 "Red Hat Text",system-ui,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 16px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--cu);outline-offset:2px}
+.next{border-color:var(--cu)!important;box-shadow:0 0 0 0 var(--cu);animation:ring 1.6s ease-out infinite}
+@keyframes ring{0%{box-shadow:0 0 0 0 color-mix(in oklab,var(--cu) 60%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+.note{font-size:14px;color:var(--mute)}
+.hide{display:none!important}
+details{margin-top:20px}summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+svg text{font-family:"Red Hat Text",sans-serif}
+
+/* guide */
+.guide{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0 0 12px}
+.guide li{display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:99px;background:var(--bg2);color:var(--mute);font-size:14.5px;font-weight:600}
+.panel .guide li{background:var(--bg)}
+.guide li span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--line);color:var(--ink);font-size:13.5px}
+.guide li.cur{background:var(--cu);color:#fff}.guide li.cur span{background:#fff;color:var(--cu)}
+.guide li.done{color:var(--leaf)}.guide li.done span{background:var(--leaf);color:#fff}
+.look{display:flex;gap:10px;align-items:flex-start;font-weight:600;margin:0 0 14px;min-height:1.6em;max-width:none}
+.look::before{content:"";flex:none;width:10px;height:10px;margin-top:.55em;border-radius:50%;background:var(--cu)}
+
+/* nav */
+nav{position:sticky;top:0;z-index:5;background:var(--pcb2);color:#fff;padding:0 max(5vw,16px)}
+nav .wrap{display:flex;gap:6px;align-items:center;overflow-x:auto;min-height:56px}
+nav b{font-family:"Red Hat Display";font-size:19px;margin-right:14px;flex:none}
+nav a{flex:none;text-decoration:none;padding:8px 10px;border-radius:8px;color:#d7efe3;font-weight:500;font-size:15px}
+nav a:hover{background:#ffffff1a;color:#fff}
+@media(max-width:900px){nav{position:static}}
+
+/* hero */
+.hero{background:var(--pcb);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(20px,4vw,56px);align-items:center}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.hero p{color:#d3e7dc}
+.tag{display:inline-block;text-decoration:none;font-size:14px;color:#bfe3d0;border:1px solid #ffffff38;border-radius:99px;padding:3px 12px;margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 22px;margin-top:22px}
+.kpi b{display:block;font:700 clamp(30px,3.6vw,40px)/1 "Red Hat Display";color:#ffb27a}
+.kpi span{font-size:14.5px;color:#cfe5d9}
+.vs{font-size:14px;color:#a9cbb9;margin-top:16px}
+#die{width:100%;height:auto;display:block}
+#die .cl{fill:#ffffff12}#die .cdsp{fill:#ffffff26}#die .cbram{fill:#ffffff1c}
+#die .on{fill:#f08d48}#die .onb{fill:#7fd8ad}
+#die .wire{fill:none;stroke:#f08d48;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+#die .pulse{fill:none;stroke:#fff;stroke-width:3.5;stroke-linecap:round;stroke-dasharray:6 60;animation:flow 2.4s linear infinite}
+#die text{fill:#fff;font-size:16px;font-weight:600}
+#die .lbl{fill:#0a2f24;stroke:#ffffff55}
+@keyframes flow{to{stroke-dashoffset:-66}}
+
+/* how */
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.how div{display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;align-items:center}
+.how svg{width:56px;height:56px}
+.how h3{margin:0 0 2px}.how p{margin:0;font-size:15.5px;color:var(--mute)}
+.ic{fill:none;stroke:var(--cu);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+/* race */
+.lanes{display:grid;gap:12px}
+.lane{position:relative;display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 92px;gap:14px;align-items:center;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+@media(max-width:640px){.lane{grid-template-columns:minmax(0,1fr) 80px}.lane .frames{grid-column:1/-1;grid-row:2}}
+.lane h3{font-size:17px;margin:0}.lane .st{font-size:14px;color:var(--mute)}
+.frames{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:3px}
+.frames i{height:22px;border-radius:3px;background:var(--line)}
+.frames i.f{background:var(--leaf)}
+.lane.ovl .frames i.f{background:var(--gray)}.lane.hls .frames i.f{background:var(--ink)}
+.lane .cnt{text-align:right;font:700 24px/1 "Red Hat Display"}.lane .cnt small{display:block;font:400 13px "Red Hat Text";color:var(--mute)}
+.rb{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden;display:none}.rb i{display:block;height:100%;background:var(--cu);width:0}
+.lane.rebuilding .rb{display:block}
+.lock{position:absolute;inset:0;border-radius:12px;background:var(--bg2);display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap;padding:10px;text-align:center;font-weight:600}
+.lane.gra{border-color:var(--leaf);border-width:2px}
+
+/* mesh */
+#mesh,#ovl,#fp{width:100%;height:auto;display:block;touch-action:manipulation}
+#mesh .ln{stroke:var(--line);stroke-width:6;stroke-linecap:round}
+#mesh .ln.u{stroke:var(--cu)}
+#mesh .nd rect{fill:var(--panel);stroke:var(--gray);stroke-width:2;cursor:pointer}
+#mesh .nd:hover rect{stroke:var(--ink)}
+#mesh .nd.u rect{fill:var(--cu);stroke:var(--cu)}
+#mesh .nd text{fill:#fff;font:700 24px "JetBrains Mono";text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.meter{display:grid;grid-template-columns:minmax(0,140px) minmax(0,1fr) 92px;gap:10px;align-items:center;margin:10px 0;font-size:15px}
+.meter .bar{height:14px;background:var(--line);border-radius:7px;overflow:hidden}.meter .bar i{display:block;height:100%;background:var(--cu);transition:width .3s}
+.meter b{text-align:right}
+.fact{border-left:4px solid var(--cu);padding:4px 0 4px 14px;margin:16px 0}
+.fact b{color:var(--cu)}
+
+/* grow */
+.dfg{display:flex;gap:22px;flex-wrap:wrap;margin:0 0 16px}
+.dfg figure{margin:0;display:flex;gap:10px;align-items:center}
+.dfg svg{width:96px;height:auto}
+.dfg figcaption{font-size:15px}
+.dfg circle{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}.dfg text{fill:var(--ink);font:700 14px "JetBrains Mono";text-anchor:middle;dominant-baseline:central}.dfg line{stroke:var(--ink);stroke-width:1.5}
+.ops{display:flex;flex-wrap:wrap;gap:8px}
+.ops.dim{opacity:.4;pointer-events:none}
+.op{display:flex;align-items:center;gap:8px}
+.op .mono{font-size:20px}.op small{font-weight:400}
+.op.done{border-color:var(--leaf)}
+#ovl .slot rect{fill:var(--panel);stroke:var(--leaf);stroke-width:2.5}
+#ovl .slot.nw rect{stroke:var(--cu);stroke-dasharray:7 5}
+#ovl .slot.pick{cursor:pointer}#ovl .slot.pick rect{stroke-width:4}
+#ovl .slot.idle rect{opacity:.45}
+#ovl .slot .t{fill:var(--mute);font-size:13px;text-anchor:middle}
+#ovl .slot .o{fill:var(--ink);font:700 26px "JetBrains Mono";text-anchor:middle}
+#ovl .e{fill:none;stroke-width:3}
+#ovl .e.b{stroke:var(--leaf)}#ovl .e.n{stroke:var(--cu);stroke-dasharray:8 6}
+#ovl .e.off{opacity:.12}
+#ovl .e.run{stroke-dasharray:10 8;animation:flow2 .9s linear infinite}
+@keyframes flow2{to{stroke-dashoffset:-18}}
+.cfg{font:500 14px/1.7 "JetBrains Mono",monospace;background:var(--bg2);border-radius:10px;padding:12px 14px;white-space:pre;overflow-x:auto}
+#guess{margin-bottom:14px}
+
+/* fingerprint */
+#fp circle{stroke:var(--ink);stroke-width:1.5}#fp line{stroke:var(--ink);stroke-width:2}
+#fp text{fill:var(--ink);font-size:14px;text-anchor:middle}
+#fp .v{font:700 15px "JetBrains Mono"}
+input[type=range]{width:100%;accent-color:var(--cu);min-height:44px}
+
+/* groups */
+.groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.gbox{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel)}
+.gbox h3{font-size:15px;margin:0 0 8px}
+.chip{display:inline-block;margin:3px;padding:5px 10px;border-radius:99px;font-size:14px;font-weight:500;color:#fff}
+.chip.MachSuite{background:#2f6f8f}.chip.DSP{background:#9a4a1a}.chip.Vision{background:#1b7f53}
+
+/* steps */
+.steps{display:grid;gap:8px}
+.step{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px;align-items:center;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel)}
+.step b{font-weight:600}
+.step.off{opacity:.35}.step.cur{border:2px solid var(--cu)}
+.step .tr{display:flex;align-items:center;gap:8px}.step .tr i{height:14px;border-radius:0 7px 7px 0;background:var(--cu);display:block;flex:none;transition:width .4s}
+.step .tr span{font:500 14px "JetBrains Mono";white-space:nowrap}
+.big{font:700 clamp(30px,4vw,44px)/1 "Red Hat Display",sans-serif}
+
+/* results */
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px}
+.res .panel h3{font-size:16px;color:var(--mute);font-family:"Red Hat Text";font-weight:600}
+.res .val{font:700 clamp(30px,3.6vw,40px)/1 "Red Hat Display";margin:6px 0 14px;transition:color .3s}
+.res.g .val{color:var(--leaf)}
+.hbar{height:18px;background:var(--line);border-radius:9px;overflow:hidden}.hbar i{display:block;height:100%;border-radius:9px;background:var(--gray);transition:width .6s,background .3s}
+.res.g .hbar i{background:var(--leaf)}
+.cells{display:grid;grid-template-columns:repeat(20,minmax(0,1fr));gap:2px}
+.cells i{aspect-ratio:1;border-radius:2px;background:var(--line);transition:background .4s}
+.cells i.s{background:var(--gray)}.cells i.l{background:color-mix(in oklab,var(--gray) 45%,var(--line))}
+.res.g .cells i.s{background:var(--leaf)}.res.g .cells i.l{background:color-mix(in oklab,var(--leaf) 45%,var(--line))}
+.res .note{margin:10px 0 0}
+
+/* industry */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px}
+.cards .panel svg{width:44px;height:44px;margin-bottom:10px}
+.cards .panel h3{font-size:18px;margin-bottom:4px}
+.cards .panel p{font-size:15.5px;margin:0;color:var(--mute)}
+.stack{display:grid;gap:14px;margin-top:14px}
+.stack div{display:grid;grid-template-columns:minmax(0,130px) minmax(0,1fr);gap:12px;align-items:center}
+@media(max-width:560px){.stack div{grid-template-columns:minmax(0,1fr)}}
+.stack b{color:var(--cu)}
+.badge{display:inline-flex;align-items:center;gap:8px;margin:4px 6px 4px 0;padding:8px 14px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-weight:600;font-size:15px}
+.badge i{width:10px;height:10px;border-radius:3px;background:var(--leaf)}
+footer{background:var(--pcb);color:#d3e7dc}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<style>
+.mb-home{flex:none;display:inline-flex;align-items:center;gap:6px;margin-right:10px;padding:8px 12px!important;border:1px solid #ffffff38;border-radius:8px;color:#fff!important;font-weight:600!important}
+.mb-next{background:var(--pcb2);color:#fff;padding:clamp(28px,4vw,48px) max(5vw,16px)}
+.mb-next .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.mb-next a{display:block;text-decoration:none;color:#fff;border:1px solid #ffffff30;border-radius:14px;padding:18px 20px;min-height:44px}
+.mb-next a:hover{border-color:#ffb27a;background:#ffffff0a}
+.mb-next small{display:block;color:#a9cbb9;font-size:14px;margin-bottom:4px}
+.mb-next b{font:700 20px/1.2 "Red Hat Display",system-ui,sans-serif}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+<a class="mb-home" href="/#work" aria-label="Back to all work by Mohamed Bouaziz">&larr; All work</a><b>Bottom-up overlays</b>
+<a href="#dilemma">The problem</a><a href="#waste">The waste</a><a href="#grow">Grow it</a><a href="#group">Who shares</a><a href="#speed">Speed</a><a href="#results">Results</a><a href="#industry">Where it fits</a>
+</div></nav>
+
+<header class="band hero"><div class="wrap">
+<div>
+<a class="tag" href="https://arxiv.org/abs/2611.25293">Bottom-Up FPGA Reconfigurable Accelerator Overlay Generation · arXiv 2611.25293</a>
+<h1>Switch an FPGA between accelerators without rebuilding it</h1>
+<p>This flow grows one chip design from the programs it must run. Switching between them is a single settings write.</p>
+<div class="kpis">
+<div class="kpi"><b>10×</b><span>faster, up to 37×</span></div>
+<div class="kpi"><b>19–22×</b><span>less of the FPGA</span></div>
+<div class="kpi"><b>~10×</b><span>less energy</span></div>
+<div class="kpi"><b>400 MHz</b><span>clock, up from 50 MHz</span></div>
+</div>
+<p class="vs">Compared with OverGen, a leading overlay generator, on the same AMD board and 17 benchmarks.</p>
+</div>
+<svg id="die" viewBox="0 0 600 410" role="img" aria-label="An FPGA die with logic, DSP and memory columns. A small grown accelerator of three DSP blocks and two memories is lit in copper.">
+<g id="die-cells"></g>
+<g id="die-on"></g>
+<path class="wire" d="M191 168H230V108H95"/><path class="wire" d="M191 168H230V228H95"/>
+<path class="wire" d="M116 108H200V150H271"/><path class="wire" d="M116 228H200V186H271"/>
+<path class="wire" d="M292 168H346"/>
+<g id="die-pulse"><path class="pulse" d="M191 168H230V108H116"/><path class="pulse" d="M191 168H230V228H116" style="animation-delay:-.8s"/><path class="pulse" d="M116 108H200V150H271" style="animation-delay:-1.2s"/><path class="pulse" d="M116 228H200V186H271" style="animation-delay:-.4s"/><path class="pulse" d="M292 168H346" style="animation-delay:-1.6s"/></g>
+<rect class="lbl" x="372" y="40" width="206" height="34" rx="8"/><text x="384" y="63">Math blocks (DSP)</text>
+<path d="M380 74L285 140" stroke="#fff" stroke-width="1.5"/>
+<rect class="lbl" x="372" y="232" width="206" height="34" rx="8"/><text x="384" y="255">Memory blocks</text>
+<path d="M380 250L356 196" stroke="#fff" stroke-width="1.5"/>
+<rect class="lbl" x="250" y="330" width="328" height="58" rx="8"/><text x="262" y="354">Only the wires these</text><text x="262" y="376">programs actually need</text>
+</svg>
+</div></header>
+
+<section class="band"><div class="wrap how">
+<div><svg viewBox="0 0 56 56" aria-hidden="true"><circle class="ic" cx="16" cy="18" r="7"/><circle class="ic" cx="40" cy="18" r="7"/><circle class="ic" cx="28" cy="40" r="7"/><path class="ic" d="M6 6h44v44H6z" stroke-dasharray="4 4"/></svg><div><h3>Group</h3><p>Programs with a similar shape</p></div></div>
+<div><svg viewBox="0 0 56 56" aria-hidden="true"><rect class="ic" x="6" y="8" width="16" height="14" rx="3"/><rect class="ic" x="6" y="34" width="16" height="14" rx="3"/><rect class="ic" x="34" y="21" width="16" height="14" rx="3"/><path class="ic" d="M22 15h6v10h6M22 41h6V31h6"/></svg><div><h3>Grow</h3><p>Only the units and wires they need</p></div></div>
+<div><svg viewBox="0 0 56 56" aria-hidden="true"><path class="ic" d="M8 20h34l-8-8M48 36H14l8 8"/></svg><div><h3>Switch</h3><p>One settings write, no rebuild</p></div></div>
+</div></section>
+
+<section class="band alt" id="dilemma"><div class="wrap">
+<h2>Fast or flexible: do you have to pick one?</h2>
+<p class="lede">Three image filters share one FPGA card. Switch between them and see how each design copes.</p>
+<ol class="guide" id="g-race"></ol>
+<p class="look" id="l-race"></p>
+<div class="row" id="wl-btns" style="margin-bottom:14px">
+<button data-wl="bgr2grey" aria-pressed="true">Greyscale</button>
+<button data-wl="blur" aria-pressed="false">Blur</button>
+<button data-wl="channel-ext" aria-pressed="false">Channel extract</button>
+<button id="race-reset" style="margin-left:auto">Restart</button>
+</div>
+<div class="lanes">
+<div class="lane hls" id="ln-hls"><div><h3>Custom hardware</h3><div class="st"></div><div class="rb"><i></i></div></div><div class="frames"></div><div class="cnt">0<small>images</small></div></div>
+<div class="lane ovl" id="ln-ovl"><div><h3>Generic overlay</h3><div class="st"></div></div><div class="frames"></div><div class="cnt">0<small>images</small></div></div>
+<div class="lane gra" id="ln-gra"><div><h3>Bottom-up overlay</h3><div class="st"></div></div><div class="frames"></div><div class="cnt">0<small>images</small></div>
+<div class="lock" id="lock"><span>A third design is waiting</span><button id="reveal" disabled>Reveal it</button></div></div>
+</div>
+<p class="note" style="margin-top:12px">Time is compressed: 1 second here is 10 minutes. Overlay speeds use the measured results.</p>
+</div></section>
+
+<section class="band" id="waste"><div class="wrap">
+<h2>Generic overlays waste most of the chip</h2>
+<p class="lede">They start from a grid of identical units. Place a small program on one and see what is left over.</p>
+<div class="grid2">
+<div class="panel">
+<ol class="guide" id="g-mesh"></ol>
+<p class="look" id="l-mesh"></p>
+<svg id="mesh" viewBox="0 0 400 330" role="img" aria-label="A four by four grid of compute units joined by links. Click cells to place operations."></svg>
+<div class="row"><button id="mesh-auto">Place it for me</button><button id="mesh-clear">Clear</button></div>
+</div>
+<div>
+<p class="mono" style="font-size:18px;margin-bottom:6px">y = a·b + c·d</p>
+<div class="meter"><span>Units used</span><div class="bar"><i id="m-fu"></i></div><b id="m-fu-t">0 of 16</b></div>
+<div class="meter"><span>Links used</span><div class="bar"><i id="m-ln"></i></div><b id="m-ln-t">0 of 24</b></div>
+<div id="mesh-out" class="hide">
+<p class="big" id="m-idle" style="margin:18px 0 6px"></p>
+<p>of the grid sits idle, but is still built, wired and clocked.</p>
+<div class="fact">In OverGen, the switches alone use <b>more logic than our biggest complete design</b>.</div>
+<div class="fact">All that generic wiring holds the clock to <b>35–50 MHz</b>.</div>
+</div>
+</div>
+</div>
+</div></section>
+
+<section class="band alt" id="grow"><div class="wrap">
+<h2>Grow only what is needed</h2>
+<p class="lede">Workload 1 is already on the chip. Fit workload 2 onto the same hardware.</p>
+<div class="dfg">
+<figure><svg viewBox="0 0 120 100" aria-hidden="true"><line x1="30" y1="25" x2="60" y2="75"/><line x1="90" y1="25" x2="60" y2="75"/><circle cx="30" cy="25" r="15"/><circle cx="90" cy="25" r="15"/><circle cx="60" cy="75" r="15"/><text x="30" y="25">×</text><text x="90" y="25">×</text><text x="60" y="75">+</text></svg><figcaption><b>Workload 1</b><br><span class="mono">a·b + c·d</span></figcaption></figure>
+<figure><svg viewBox="0 0 120 100" aria-hidden="true"><line x1="20" y1="25" x2="60" y2="50"/><line x1="60" y1="50" x2="100" y2="75"/><circle cx="20" cy="25" r="15"/><circle cx="60" cy="50" r="15"/><circle cx="100" cy="75" r="15"/><text x="20" y="25">×</text><text x="60" y="50">+</text><text x="100" y="75">×</text></svg><figcaption><b>Workload 2</b><br><span class="mono">(a·b + c)·d</span></figcaption></figure>
+</div>
+<ol class="guide" id="g-grow"></ol>
+<p class="look" id="l-grow"></p>
+<div class="row" id="guess"><button data-g="0">0 new blocks</button><button data-g="1">1</button><button data-g="2">2</button><button data-g="3">3</button></div>
+<div class="grid2">
+<div class="panel">
+<div class="ops dim" id="ops"></div>
+<svg id="ovl" viewBox="0 0 400 300" role="img" aria-label="The grown chip: math blocks and the wires between them."></svg>
+<div class="row"><button id="newdsp" disabled>Add a new block</button><button id="grow-best">Show the flow's choice</button><button id="grow-reset">Start over</button></div>
+</div>
+<div>
+<div class="row" id="modes" style="margin-bottom:14px">
+<button data-m="r" aria-pressed="false" disabled>Run workload 1</button>
+<button data-m="c" aria-pressed="false" disabled>Run workload 2</button>
+</div>
+<p id="verdict" style="font-weight:600"></p>
+<div id="grow-out" class="hide">
+<p class="note" style="margin-bottom:6px">What the chip is told when you switch:</p>
+<div class="cfg" id="cfg"></div>
+<div class="meter" style="margin-top:18px"><span>Generic grid</span><div class="bar"><i style="width:100%;background:var(--gray)"></i></div><b>19,456</b></div>
+<div class="meter"><span>Your chip</span><div class="bar"><i id="c-you"></i></div><b id="c-you-t">–</b></div>
+<p class="note">Hardware cost in simple units (1,024 per block, 64 per wire), using the paper's weights.</p>
+</div>
+</div>
+</div>
+<details class="panel">
+<summary>For the curious: how the flow chooses between equal options</summary>
+<p>It gives each operation a fingerprint of its surroundings: tags spread through the graph like heat, and the amount reaching each node is compared. Drag to spread the heat.</p>
+<input type="range" id="fp-t" min="0" max="3" step="0.01" value="0.69" aria-label="Spreading time">
+<svg id="fp" viewBox="0 0 560 190" role="img" aria-label="Two three-node graphs coloured by spread heat."></svg>
+<p class="note">Same operations, different wiring, different fingerprints.</p>
+</details>
+</div></section>
+
+<section class="band" id="group"><div class="wrap">
+<h2>Share by shape, not by name</h2>
+<p class="lede">"Vision" or "signal processing" says little about the hardware a program needs. The flow groups programs by the shape of their graphs.</p>
+<ol class="guide" id="g-group"></ol>
+<p class="look" id="l-group"></p>
+<div class="row" id="gsel" style="margin-bottom:14px"><button data-g="suite" aria-pressed="true">Group by name</button><button data-g="cluster" aria-pressed="false">Group by shape</button></div>
+<div class="groups" id="groups"></div>
+</div></section>
+
+<section class="band alt" id="speed"><div class="wrap">
+<h2>Engineering that adds up</h2>
+<p class="lede">Each step was built and measured on the board.</p>
+<p class="look" id="l-ab"></p>
+<div class="grid2">
+<div class="steps" id="steps"></div>
+<div class="panel">
+<p class="note" style="margin:0">Time compared with the final design</p>
+<p class="big" id="ab-big" style="margin:8px 0 18px"></p>
+<div class="row"><button id="ab-prev">Back</button><button id="ab-next">Apply next step</button></div>
+</div>
+</div>
+</div></section>
+
+<section class="band" id="results"><div class="wrap">
+<h2>The result</h2>
+<p class="lede">Same board, same 17 benchmarks, every output checked word for word.</p>
+<p class="look" id="l-res"></p>
+<div class="row" id="rt" style="margin-bottom:16px"><button data-v="o" aria-pressed="true">OverGen</button><button data-v="g" aria-pressed="false">Bottom-up</button></div>
+<div class="res" id="res">
+<div class="panel"><h3>Speed</h3><div class="val" id="r-sp"></div><div class="hbar"><i id="r-spb"></i></div><p class="note">Geometric mean, up to 37× on one benchmark</p></div>
+<div class="panel"><h3>Logic cells (LUTs) used</h3><div class="val" id="r-ar"></div><div class="cells" id="r-cells"></div><p class="note">Each square is 1% of the chip's LUTs</p></div>
+<div class="panel"><h3>Energy per run</h3><div class="val" id="r-en"></div><div class="hbar"><i id="r-enb"></i></div><p class="note">From measured board power</p></div>
+<div class="panel"><h3>Clock speed</h3><div class="val" id="r-ck"></div><div class="hbar"><i id="r-ckb"></i></div><p class="note">Hard blocks run near their native speed</p></div>
+</div>
+</div></section>
+
+<section class="band alt" id="industry"><div class="wrap">
+<h2>Where it fits</h2>
+<div class="cards">
+<div class="panel"><svg viewBox="0 0 44 44" aria-hidden="true"><rect class="ic" x="11" y="11" width="22" height="22" rx="3"/><path class="ic" d="M17 4v7M27 4v7M17 33v7M27 33v7M4 17h7M4 27h7M33 17h7M33 27h7"/></svg><h3>One card, many jobs</h3><p>Serve several pipelines from one FPGA and switch per request.</p></div>
+<div class="panel"><svg viewBox="0 0 44 44" aria-hidden="true"><path class="ic" d="M36 16A15 15 0 0 0 9 13M8 28a15 15 0 0 0 27 3"/><path class="ic" d="M8 5v8h8M36 39v-8h-8"/></svg><h3>Change in milliseconds</h3><p>New workloads compile onto the chip without a hardware rebuild.</p></div>
+<div class="panel"><svg viewBox="0 0 44 44" aria-hidden="true"><path class="ic" d="M25 4L10 25h11l-3 15 16-22H23z"/></svg><h3>Smaller and greener</h3><p>A fraction of the logic and about a tenth of the energy.</p></div>
+<div class="panel"><svg viewBox="0 0 44 44" aria-hidden="true"><path class="ic" d="M15 12L6 22l9 10M29 12l9 10-9 10M25 8l-6 28"/></svg><h3>From C to chip</h3><p>Start from C code; the flow builds the hardware automatically.</p></div>
+</div>
+<h3 style="margin-top:36px">Built with</h3>
+<div class="stack" id="stack"></div>
+</div></section>
+
+<section class="mb-next"><div class="wrap">
+<a href="/work/option-pricing/"><small>Next interactive paper</small><b>Pricing multi-asset options on 399 AI Engines &rarr;</b></a>
+<a href="/#contact"><small>Like what you see?</small><b>Get in touch with Mohamed &rarr;</b></a>
+</div></section>
+<footer class="band"><div class="wrap row" style="justify-content:space-between">
+<p style="margin:0"><b style="color:#fff">Bottom-Up FPGA Reconfigurable Accelerator Overlay Generation</b></p>
+<p style="margin:0"><a href="https://arxiv.org/abs/2611.25293">Read the paper on arXiv</a></p>
+</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt=n=>n.toLocaleString('en-US');
+const press=(btns,el)=>btns.forEach(b=>b.setAttribute('aria-pressed',b===el));
+const next=(sec,els)=>{$$('#'+sec+' .next').forEach(e=>e.classList.remove('next'));els.forEach(e=>e&&e.classList.add('next'))};
+function guide(id,steps){const ol=$('#g-'+id);if(ol)ol.innerHTML=steps.map((s,i)=>`<li><span>${i+1}</span>${s}</li>`).join('');
+ return (i,look)=>{if(ol)[...ol.children].forEach((li,j)=>{li.className=j<i?'done':j===i?'cur':'';li.firstChild.textContent=j<i?'✓':j+1});if(look!=null)$('#l-'+id).textContent=look}}
+
+/* hero die */
+{
+let h='';
+for(let c=0;c<23;c++){const t=c%7===3?'dsp':c%7===6?'bram':'lut';for(let r=0;r<13;r++){const x=20+c*25,y=20+r*30;if(t==='lut')h+=`<rect class="cl" x="${x}" y="${y}" width="21" height="26" rx="3"/>`;else if(r%2===0)h+=`<rect class="c${t}" x="${x}" y="${y}" width="21" height="56" rx="3"/>`}}
+$('#die-cells').innerHTML=h;
+$('#die-on').innerHTML=[[3,2,'on'],[3,6,'on'],[10,4,'on'],[6,4,'onb'],[13,4,'onb']].map(([c,r,k])=>`<rect class="${k}" x="${20+c*25}" y="${20+r*30}" width="21" height="56" rx="3"/>`).join('');
+if(RM)$('#die-pulse').remove();
+}
+
+/* race */
+{
+const SP={bgr2grey:16.30,blur:14.62,'channel-ext':16.31},NAME={bgr2grey:'Greyscale',blur:'Blur','channel-ext':'Channel extract'};
+const R0=6,REB=6,N=24,ids=['hls','ovl','gra'];
+const G=guide('race',['Pick another filter','Reveal the third design','Switch again']);
+let L,target,stage=0,revealed=false,running=false,last=0;
+const lane=id=>$('#ln-'+id),wbtn=()=>$$('#wl-btns [data-wl]');
+ids.forEach(id=>{lane(id).querySelector('.frames').innerHTML='<i></i>'.repeat(N)});
+function setStage(s){stage=s;
+ if(s===0){G(0,'Start here: pick a different filter above the lanes.');next('dilemma',wbtn().filter(b=>b.dataset.wl!==target))}
+ if(s===1){G(1,'Look: custom hardware stops to rebuild, and the generic overlay barely moves.');next('dilemma',[$('#reveal')])}
+ if(s===2){G(2,'Now switch again and compare all three lanes.');next('dilemma',wbtn().filter(b=>b.dataset.wl!==target))}
+ if(s===3){G(3);next('dilemma',[])}}
+function reset(){target='bgr2grey';L={};ids.forEach(id=>L[id]={wl:target,done:0,reb:0,lost:0,lit:-1});press(wbtn(),$('[data-wl=bgr2grey]'));setStage(revealed?2:0);draw()}
+function draw(){
+ ids.forEach(id=>{const s=L[id],el=lane(id),st=el.querySelector('.st');
+  el.querySelector('.cnt').firstChild.nodeValue=fmt(Math.floor(s.done));
+  const lit=Math.floor(s.done)%N;
+  if(lit!==s.lit){el.querySelectorAll('.frames i').forEach((f,i)=>f.classList.toggle('f',i<lit));s.lit=lit}
+  el.classList.toggle('rebuilding',s.reb>0);
+  if(s.reb>0){st.textContent=`Rebuilding: ${Math.ceil(s.reb*10)} min left`;el.querySelector('.rb i').style.width=(1-s.reb/REB)*100+'%'}
+  else st.textContent=`Running ${NAME[s.wl]}`});
+ if(stage===3)$('#l-race').textContent=L.ovl.done<2?'The bottom-up overlay switches instantly and keeps full speed.':`The bottom-up overlay switches instantly and has processed ${(L.gra.done/L.ovl.done).toFixed(0)}× the images of the generic overlay.`;
+}
+function tick(t){const dt=Math.min(.1,(t-last)/1000);last=t;
+ ids.forEach(id=>{if(id==='gra'&&!revealed)return;const s=L[id];
+  if(s.reb>0){s.reb-=dt;s.lost+=dt;if(s.reb<=0){s.reb=0;s.wl=target}}else s.done+=(id==='ovl'?R0/SP[s.wl]:R0)*dt});
+ draw();if(running)requestAnimationFrame(tick)}
+wbtn().forEach(b=>b.addEventListener('click',()=>{
+ const wl=b.dataset.wl;if(wl===target)return;target=wl;press(wbtn(),b);
+ L.hls.reb=L.hls.wl!==wl?REB:0;L.ovl.wl=wl;L.gra.wl=wl;
+ if(stage===0){$('#reveal').disabled=false;setStage(1)}else if(stage===2)setStage(3);
+ draw()}));
+$('#reveal').addEventListener('click',()=>{revealed=true;$('#lock').classList.add('hide');ids.forEach(id=>{L[id].done=0;L[id].lost=0});setStage(2);draw()});
+$('#race-reset').addEventListener('click',reset);
+reset();
+const io=new IntersectionObserver(es=>{const v=es[0].isIntersecting;if(v&&!running){running=true;last=performance.now();requestAnimationFrame(tick)}else if(!v)running=false});
+io.observe($('#dilemma'));
+}
+
+/* mesh */
+{
+const svg=$('#mesh'),P=(i,j)=>({x:50+i*100,y:40+j*82});
+const G=guide('mesh',['Place ×','Place ×','Place +']);
+const links=[];for(let j=0;j<4;j++)for(let i=0;i<4;i++){if(i<3)links.push([i,j,i+1,j]);if(j<3)links.push([i,j,i,j+1])}
+const key=(a,b,c,d)=>a<c||(a===c&&b<d)?`${a},${b}-${c},${d}`:`${c},${d}-${a},${b}`;
+const OPS=['×','×','+'];let placed=[];
+function route(a,b){const ks=[];let [i,j]=a;while(i!==b[0]){const n=i+Math.sign(b[0]-i);ks.push(key(i,j,n,j));i=n}while(j!==b[1]){const n=j+Math.sign(b[1]-j);ks.push(key(i,j,i,n));j=n}return ks}
+function draw(){
+ const used=new Set();if(placed.length===3){route(placed[0],placed[2]).forEach(k=>used.add(k));route(placed[1],placed[2]).forEach(k=>used.add(k))}
+ let h=links.map(([a,b,c,d])=>{const p=P(a,b),q=P(c,d);return `<line class="ln${used.has(key(a,b,c,d))?' u':''}" x1="${p.x}" y1="${p.y}" x2="${q.x}" y2="${q.y}"/>`}).join('');
+ for(let j=0;j<4;j++)for(let i=0;i<4;i++){const p=P(i,j),k=placed.findIndex(q=>q[0]===i&&q[1]===j);h+=`<g class="nd${k>=0?' u':''}" data-i="${i}" data-j="${j}" tabindex="0" role="button" aria-label="Unit ${i+1},${j+1}"><rect x="${p.x-24}" y="${p.y-24}" width="48" height="48" rx="8"/>${k>=0?`<text x="${p.x}" y="${p.y}">${OPS[k]}</text>`:''}</g>`}
+ svg.innerHTML=h;
+ const fu=placed.length,ln=used.size;
+ $('#m-fu').style.width=fu/16*100+'%';$('#m-fu-t').textContent=fu+' of 16';
+ $('#m-ln').style.width=ln/24*100+'%';$('#m-ln-t').textContent=ln+' of 24';
+ G(fu,['Start here: click any cell to place the first ×.','Click another cell for the second ×.','Now click a cell for the +. Its wires will light up.','Look at the right: count what sits idle.'][fu]);
+ $('#mesh-out').classList.toggle('hide',fu<3);
+ if(fu===3)$('#m-idle').textContent=Math.round((1-(fu+ln)/40)*100)+'%';
+ next('waste',fu===0?[$('#mesh-auto')]:[]);
+}
+function place(i,j){if(placed.length>=3||placed.some(q=>q[0]===i&&q[1]===j))return;placed.push([i,j]);draw()}
+svg.addEventListener('click',e=>{const g=e.target.closest('.nd');if(g)place(+g.dataset.i,+g.dataset.j)});
+svg.addEventListener('keydown',e=>{const g=e.target.closest('.nd');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();place(+g.dataset.i,+g.dataset.j)}});
+$('#mesh-auto').addEventListener('click',()=>{placed=[[1,1],[1,2],[2,1]];draw()});
+$('#mesh-clear').addEventListener('click',()=>{placed=[];draw()});
+draw();
+}
+
+/* grow */
+{
+const svg=$('#ovl');
+const G=guide('grow',['Guess','Place 3 operations','Run workload 1','Run workload 2']);
+const POS=[[90,70],[90,230],[290,150],[470,70],[470,230],[470,150]];
+const W2=[{k:'m',op:'×',f:'a·b'},{k:'s',op:'+',f:'… + c'},{k:'p',op:'×',f:'… · d'}];
+const BASE=['0>2','1>2'];
+let A,sel,mode,extra,best=false,guess=null,stage=0;
+const slots=()=>[0,1,2,...extra];
+const w2edges=()=>{const e=[];if(A.m!=null&&A.s!=null)e.push(A.m+'>'+A.s);if(A.s!=null&&A.p!=null)e.push(A.s+'>'+A.p);return e};
+const complete=()=>A.m!=null&&A.s!=null&&A.p!=null;
+const newEdges=()=>[...new Set(w2edges())].filter(e=>!BASE.includes(e));
+const cost=()=>1024*slots().length+64*(2+newEdges().length);
+function opAt(id,m){if(m==='r')return id<3?['×','×','+'][id]:null;const k=Object.keys(A).find(k=>A[k]===id);return k?W2.find(w=>w.k===k).op:null}
+function ends(a,b,off){const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,cx=mx-dy/l*off,cy=my+dx/l*off;
+ const cut=p=>{const vx=cx-p[0],vy=cy-p[1],t=Math.min(56/Math.abs(vx||1e-9),36/Math.abs(vy||1e-9));return [p[0]+vx*t,p[1]+vy*t]};
+ const s=cut(a),e=cut(b);return `M${s[0].toFixed(1)} ${s[1].toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${e[0].toFixed(1)} ${e[1].toFixed(1)}`}
+function look(){
+ if(stage===0)return 'Start here: guess how many new math blocks workload 2 will need.';
+ if(stage===1){if(sel){const w=W2.find(w=>w.k===sel);return `Click a block on the chip for the ${w.op} (${w.f}), or add a new block.`}return 'Pick an operation above the chip.'}
+ if(stage===2)return 'Click "Run workload 1" and watch which wires light up.';
+ if(stage===3)return 'Now click "Run workload 2". Same chip, nothing rebuilt.';
+ return 'Same hardware, two jobs. Switching only rewrites the few settings shown.'}
+function setStage(s){stage=s;G(s,look());
+ next('grow',s===0?$$('#guess button'):s===1?[sel?null:$('#ops .op')]:s===2?[$('[data-m=r]')]:s===3?[$('[data-m=c]')]:[])}
+function draw(){
+ const w2=w2edges(),all=[...new Set([...BASE,...w2])];
+ let h=`<defs>${['leaf','cu'].map(k=>`<marker id="ah-${k}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--${k})"/></marker>`).join('')}</defs>`;
+ h+=all.map(e=>{const [a,b]=e.split('>').map(Number),isB=BASE.includes(e);let cls='e '+(isB?'b':'n');
+  if(mode){const act=mode==='r'?isB:w2.includes(e);cls+=act?(RM?'':' run'):' off'}
+  return `<path class="${cls}" d="${ends(POS[a],POS[b],18)}" marker-end="url(#ah-${isB?'leaf':'cu'})"/>`}).join('');
+ h+=slots().map(id=>{const [x,y]=POS[id],nw=id>2;let o;
+  if(!mode)o=`${opAt(id,'r')||'–'}/${opAt(id,'c')||'–'}`;else o=opAt(id,mode)||'idle';
+  const idle=mode&&!opAt(id,mode);
+  return `<g class="slot${nw?' nw':''}${sel?' pick':''}${idle?' idle':''}" data-id="${id}" tabindex="0" role="button" aria-label="Math block ${id+1}"><rect x="${x-52}" y="${y-32}" width="104" height="64" rx="10"/><text class="t" x="${x}" y="${y-13}">Block ${id+1}</text><text class="o" x="${x}" y="${y+18}">${o}</text></g>`}).join('');
+ svg.setAttribute('viewBox',`0 0 ${extra.length?560:400} 300`);svg.innerHTML=h;
+ const ops=$('#ops');ops.classList.toggle('dim',stage===0);
+ ops.innerHTML=W2.map(w=>`<button class="op${A[w.k]!=null?' done':''}" data-k="${w.k}" aria-pressed="${sel===w.k}"><span class="mono">${w.op}</span><small>${w.f}${A[w.k]!=null?' → block '+(A[w.k]+1):''}</small></button>`).join('');
+ $('#newdsp').disabled=!sel||extra.length>=3;
+ $$('#modes button').forEach(b=>b.disabled=!complete());
+ const done=complete(),nb=extra.length,nw=newEdges().length;
+ $('#grow-out').classList.toggle('hide',!done);
+ $('#c-you').style.width=cost()/19456*100+'%';$('#c-you-t').textContent=done?fmt(cost()):'–';
+ let v='';
+ if(done){v=`New hardware: ${nb} block${nb===1?'':'s'} and ${nw} wire${nw===1?'':'s'}.`;
+  if(guess!=null)v+=` You guessed ${guess}.`;
+  v+=nb===0&&nw===1?(best?' This is the flow\'s choice: it reuses all three blocks.':' As lean as the flow\'s choice.'):' The flow manages with 0 new blocks and 1 new wire.'}
+ $('#verdict').textContent=v;
+ $('#cfg').textContent=config();
+}
+function config(){
+ if(!complete())return '';
+ const pad=s=>s.padEnd(8),rows={};
+ const m=mode||'c';
+ if(m==='r'){rows[0]=['×','a','b'];rows[1]=['×','c','d'];rows[2]=['+','block 1','block 2']}
+ else{rows[A.m]=['×','a','b'];rows[A.s]=['+','block '+(A.m+1),'c'];rows[A.p]=['×','block '+(A.s+1),'d']}
+ return `Workload ${m==='r'?1:2}\n`+slots().map(id=>{const r=rows[id];return r?`Block ${id+1}  do ${r[0]}  inputs ${pad(r[1])} ${r[2]}`:`Block ${id+1}  idle`}).join('\n')}
+function clearMode(){mode=null;press($$('#modes button'),null)}
+function assign(id){if(!sel)return;best=false;clearMode();for(const k in A)if(A[k]===id&&k!==sel)A[k]=null;A[sel]=id;extra=extra.filter(x=>Object.values(A).includes(x));sel=W2.map(w=>w.k).find(k=>A[k]==null)||null;
+ if(complete()&&stage<2)stage=2;draw();setStage(stage)}
+function reset(){A={m:null,s:null,p:null};sel=guess==null?null:'m';extra=[];best=false;clearMode();stage=guess==null?0:1;draw();setStage(stage)}
+$$('#guess button').forEach(b=>b.addEventListener('click',()=>{guess=+b.dataset.g;press($$('#guess button'),b);if(stage===0){stage=1;sel='m'}draw();setStage(stage)}));
+$('#ops').addEventListener('click',e=>{const b=e.target.closest('.op');if(!b)return;sel=b.dataset.k;clearMode();if(stage>1)stage=1;draw();setStage(stage)});
+svg.addEventListener('click',e=>{const g=e.target.closest('.slot');if(g&&sel)assign(+g.dataset.id)});
+svg.addEventListener('keydown',e=>{const g=e.target.closest('.slot');if(g&&sel&&(e.key==='Enter'||e.key===' ')){e.preventDefault();assign(+g.dataset.id)}});
+$('#newdsp').addEventListener('click',()=>{if(!sel)return;const id=[3,4,5].find(i=>!extra.includes(i));extra.push(id);extra.sort();assign(id)});
+$('#grow-best').addEventListener('click',()=>{if(stage===0)stage=1;A={m:0,s:1,p:2};extra=[];sel=null;clearMode();if(stage<2)stage=2;best=true;draw();setStage(stage)});
+$('#grow-reset').addEventListener('click',reset);
+$$('#modes button').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;mode=b.dataset.m;sel=null;press($$('#modes button'),b);
+ if(stage===2&&mode==='r')stage=3;else if(stage===3&&mode==='c')stage=4;draw();setStage(stage)}));
+reset();
+}
+
+/* fingerprint */
+{
+const svg=$('#fp'),inp=$('#fp-t');
+const heat=(t,tri)=>{const e1=Math.exp(-t),e3=Math.exp(-3*t);return tri?[1/3-e3/3,1/3-e3/3,1/3+2*e3/3]:[1/3-e1/2+e3/6,1/3-e3/3,1/3+e1/2+e3/6]};
+const col=v=>`color-mix(in oklab, var(--cu) ${Math.round(v*100)}%, var(--panel))`;
+function draw(){const t=+inp.value;
+ svg.innerHTML=[{x0:20,tri:false,name:'Chain'},{x0:300,tri:true,name:'Chain + reuse wire'}].map(g=>{const v=heat(t,g.tri),pts=[[g.x0+40,110],[g.x0+130,110],[g.x0+220,110]],lb=['×','×','+'];
+  let s=`<text x="${g.x0+130}" y="22" style="font-weight:600">${g.name}</text><line x1="${pts[0][0]}" y1="110" x2="${pts[2][0]}" y2="110"/>`;
+  if(g.tri)s+=`<path d="M${pts[0][0]} 92Q${pts[1][0]} 30 ${pts[2][0]} 92" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  return s+pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="24" style="fill:${col(Math.min(1,v[i]*1.6))}"/><text x="${p[0]}" y="${p[1]+5}" style="font:700 18px 'JetBrains Mono'">${lb[i]}</text><text class="v" x="${p[0]}" y="${p[1]+50}">${v[i].toFixed(2)}</text>`).join('')}).join('')}
+inp.addEventListener('input',draw);draw();
+}
+
+/* grouping */
+{
+const S={MachSuite:['stencil-3d','stencil-2d','gemm','crs','ellpack'],DSP:['cholesky','fft','fir','solver','mm'],Vision:['acc-sqr','acc-weight','accumulate','bgr2grey','blur','channel-ext','vecmax']};
+const suiteOf={};for(const s in S)S[s].forEach(w=>suiteOf[w]=s);
+const GR={suite:[['Scientific',S.MachSuite],['Signal processing',S.DSP],['Vision',S.Vision]],
+cluster:[['Shape A',['acc-sqr','accumulate','bgr2grey','blur']],['Shape B',['acc-weight','channel-ext','vecmax']],['Shape C',['cholesky','fir','solver','mm']],['Shape D',['crs','ellpack']],['Shape E',['fft']],['Shape F',['stencil-3d','stencil-2d','gemm']]]};
+const G=guide('group',['Group by name','Group by shape']);
+const box=$('#groups');
+function render(k,anim){
+ const first={};if(anim)box.querySelectorAll('.chip').forEach(c=>first[c.dataset.w]=c.getBoundingClientRect());
+ box.innerHTML=GR[k].map(([n,ws])=>`<div class="gbox"><h3>${n}</h3>${ws.map(w=>`<span class="chip ${suiteOf[w]}" data-w="${w}">${w}</span>`).join('')}</div>`).join('');
+ if(k==='suite'){G(1,'Start here: click "Group by shape" and watch the programs move.');next('group',[$('[data-g=cluster]')])}
+ else{G(2,'Each group splits into smaller, tighter chips: 10.3× faster instead of 9.5×.');next('group',[])}
+ if(anim&&!RM)box.querySelectorAll('.chip').forEach(c=>{const f=first[c.dataset.w];if(!f)return;const l=c.getBoundingClientRect();c.animate([{transform:`translate(${f.left-l.left}px,${f.top-l.top}px)`},{transform:'none'}],{duration:500,easing:'cubic-bezier(.2,.7,.2,1)'})});
+}
+$$('#gsel button').forEach(b=>b.addEventListener('click',()=>{press($$('#gsel button'),b);render(b.dataset.g,true)}));
+render('suite',false);
+}
+
+/* engineering steps */
+{
+const ST=['Starting point','Faster memory connection','Move data in big batches','Keep many tasks in flight','Reuse data on the chip','Use the chip\'s spare speed'];
+const D=[92.51,60.30,16.84,4.46,1.41,1];
+let k=0;
+const w=v=>Math.max(3,Math.log(v)/Math.log(128)*85);
+function draw(){
+ $('#steps').innerHTML=ST.map((t,i)=>`<div class="step${i>k?' off':''}${i===k?' cur':''}"><b>${t}</b><div class="tr"><i style="width:${i>k?0:w(D[i])}%"></i><span>${i>k?'':i===5?'final':D[i].toFixed(0)+'× slower'}</span></div></div>`).join('');
+ $('#ab-big').textContent=k===5?'Final design':D[k].toFixed(0)+'× slower';
+ $('#ab-prev').disabled=k===0;$('#ab-next').disabled=k===5;
+ $('#l-ab').textContent=k===0?'Start here: click "Apply next step" and watch the time shrink.':k===5?'From 92× slower to final, one measured step at a time.':'Keep going.';
+ next('speed',k<5?[$('#ab-next')]:[]);
+}
+$('#ab-next').addEventListener('click',()=>{if(k<5)k++;draw()});
+$('#ab-prev').addEventListener('click',()=>{if(k>0)k--;draw()});
+draw();
+}
+
+/* results */
+{
+const cells=$('#r-cells');cells.innerHTML='<i></i>'.repeat(100);
+const V={o:{sp:'1×',spw:9.7,ar:'65–88%',s:65,l:88,en:'9.7–10.5×',enw:100,ck:'35–50 MHz',ckw:12.5},
+ g:{sp:'10.3×',spw:100,ar:'0.4–3.5%',s:0,l:4,en:'1×',enw:9.9,ck:'250–400 MHz',ckw:100}};
+function show(v){const d=V[v];
+ $('#res').classList.toggle('g',v==='g');
+ $('#r-sp').textContent=d.sp;$('#r-spb').style.width=d.spw+'%';
+ $('#r-ar').textContent=d.ar;[...cells.children].forEach((c,i)=>c.className=i<d.s?'s':i<d.l?'l':'');
+ $('#r-en').textContent=d.en;$('#r-enb').style.width=d.enw+'%';
+ $('#r-ck').textContent=d.ck;$('#r-ckb').style.width=d.ckw+'%';
+ $('#l-res').textContent=v==='o'?'Start here: this is OverGen. Click "Bottom-up" to flip all four.':'Faster, smaller, cooler and higher clocked, on the same board.';
+ next('results',v==='o'?[$('[data-v=g]')]:[]);
+}
+$$('#rt button').forEach(b=>b.addEventListener('click',()=>{press($$('#rt button'),b);show(b.dataset.v)}));
+show('o');
+}
+
+/* built with */
+{
+const T=[['Hardware',['AMD Versal','DSP58 blocks','BRAM / UltraRAM','Vivado','Verilog RTL']],['Compilers',['MLIR','ClangIR','C front end','Dataflow graphs']],['Methods',['Spectral graph analysis','Clustering','Optimal assignment','Cost models']]];
+$('#stack').innerHTML=T.map(([h,bs])=>`<div><b>${h}</b><span>${bs.map(b=>`<span class="badge"><i></i>${b}</span>`).join('')}</span></div>`).join('');
+}
+}
+</script>
+</body>
+</html>

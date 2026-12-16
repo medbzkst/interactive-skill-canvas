@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mohamed Bouaziz · Compilers, FPGAs and dataflow accelerators</title>
+<meta name="description" content="Mohamed Bouaziz, PhD researcher at KAUST. Compilers (MLIR, LLVM, HLS), FPGA and AI Engine dataflow accelerators, CGRAs and HPC. Nine research papers you can play with.">
+<meta property="og:title" content="Mohamed Bouaziz · Compilers, FPGAs and dataflow accelerators">
+<meta property="og:description" content="From a line of code to the silicon that runs it. Nine research papers, each an interactive page.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://moe-dataflow.com/">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;900&family=Red+Hat+Text:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+
+<a class="skip" href="#work">Skip to the research</a>
+
+<nav class="top"><div class="wrap">
+<a class="brand" href="/">Mohamed Bouaziz</a>
+<div class="links">
+<a href="#work">Work</a><a href="#stack">Skills</a><a href="#experience">Experience</a><a href="#teaching">Teaching</a><a href="#publications">Papers</a><a href="#contact">Contact</a>
+</div>
+<a class="btn small" href="/docs/resume.pdf">Resume</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+<div class="hero-copy">
+<p class="eyebrow">PhD researcher · KAUST · Accelerated Connected Computing Lab</p>
+<h1>From a line of code to the silicon that runs it.</h1>
+<p class="lede">I build compilers, dataflow accelerators and the tools in between, for FPGAs, AI Engines, CGRAs, CPUs and GPUs. Every paper below comes with something to play with.</p>
+<div class="cta">
+<a class="btn primary" href="#work">Play with the research</a>
+<a class="btn ghost" href="/docs/resume.pdf">Resume</a>
+<a class="btn ghost" href="mailto:mohamed.bouaziz@kaust.edu.sa">Email me</a>
+</div>
+<dl class="facts">
+<div><dt>9</dt><dd>interactive papers</dd></div>
+<div><dt>4</dt><dd>research labs in 4 countries</dd></div>
+<div><dt>3</dt><dd>courses as teaching assistant</dd></div>
+<div><dt>5</dt><dd>students mentored</dd></div>
+</dl>
+</div>
+<figure class="hero-art">
+<canvas id="array" aria-hidden="true"></canvas>
+<figcaption>Hover the array. Each tile passes its result to its neighbours, the way a spatial accelerator computes.</figcaption>
+</figure>
+</div></header>
+
+<section class="band" id="work"><div class="wrap">
+<div class="head">
+<div><p class="kicker">Interactive research</p><h2>Play with the research</h2>
+<p class="sub">Nine papers, each turned into a short guided page. Pick one, click through, and see the result for yourself.</p></div>
+<button class="btn outline" id="surprise">Surprise me</button>
+</div>
+<div class="chips" id="filters" role="group" aria-label="Filter papers by area"></div>
+<div class="cards" id="cards"></div>
+</div></section>
+
+<section class="band alt" id="stack"><div class="wrap">
+<div class="head"><div><p class="kicker">Across the stack</p><h2>Wherever computing needs to go faster</h2>
+<p class="sub">I work at every layer between an algorithm and the hardware. Pick a layer to see the papers that live there.</p></div></div>
+<div class="layers" id="layers"></div>
+<div class="langs"><b>Languages</b><span>C/C++</span><span>Python</span><span>Verilog / SystemVerilog</span><span>CUDA</span><span>OpenMP</span><span>MPI</span></div>
+</div></section>
+
+<section class="band" id="experience"><div class="wrap">
+<div class="head"><div><p class="kicker">Experience</p><h2>Research across four labs</h2></div></div>
+<div class="split">
+<ol class="timeline" id="timeline"></ol>
+<div class="side">
+<h3>Education</h3>
+<ul class="edu">
+<li><b>PhD, Computer Science</b><span>KAUST, Saudi Arabia · 2023 – present</span></li>
+<li><b>MS, Computer Science</b><span>KAUST, Saudi Arabia · 2022 – 2023</span></li>
+<li><b>Engineering diploma (MEng), Signals &amp; Systems</b><span>Ecole Polytechnique de Tunisie · 2016 – 2021</span></li>
+</ul>
+<h3>Honours</h3>
+<ul class="edu">
+<li><b>Dean's List Award</b><span>KAUST · 2023 and 2025</span></li>
+<li><b>Excellence Scholarship</b><span>Ecole Polytechnique de Tunisie</span></li>
+<li><b>Top 2%</b><span>Tunisian national engineering entrance exams</span></li>
+</ul>
+</div>
+</div>
+</div></section>
+
+<section class="band alt" id="teaching"><div class="wrap">
+<div class="head"><div><p class="kicker">Teaching and mentoring</p><h2>I like explaining hard things</h2>
+<p class="sub">Tutorials, workshops and summer projects on HLS, FPGAs, computer architecture and AMD NPUs.</p></div></div>
+<div class="teach">
+<div class="tcol"><h3>Teaching assistant</h3><div id="ta"></div></div>
+<div class="tcol"><h3>Workshops and lectures</h3><div id="ws"></div></div>
+<div class="tcol"><h3>Mentoring</h3><div id="mt"></div></div>
+</div>
+</div></section>
+
+<section class="band" id="code"><div class="wrap">
+<div class="head"><div><p class="kicker">Open source</p><h2>Code you can run</h2></div>
+<a class="btn outline" href="https://github.com/medbzkst">GitHub profile</a></div>
+<div class="repos" id="repos"></div>
+</div></section>
+
+<section class="band alt" id="publications"><div class="wrap">
+<div class="head"><div><p class="kicker">Publications</p><h2>Papers, slides and posters</h2></div></div>
+<ol class="pubs" id="pubs"></ol>
+</div></section>
+
+<section class="contact" id="contact"><div class="wrap">
+<div>
+<p class="kicker light">Contact</p>
+<h2>Need someone who can go from algorithm to hardware?</h2>
+<p>I'm open to roles and internships in hardware design, FPGAs and reconfigurable computing, dataflow and spatial accelerators, compilers (MLIR, LLVM, HLS), and CPU and GPU performance engineering.</p>
+</div>
+<div class="contact-links">
+<a class="btn primary" href="mailto:mohamed.bouaziz@kaust.edu.sa">mohamed.bouaziz@kaust.edu.sa</a>
+<div class="row">
+<a class="btn ghost" href="https://www.linkedin.com/in/mohamed-bouaziz/">LinkedIn</a>
+<a class="btn ghost" href="https://github.com/medbzkst">GitHub</a>
+<a class="btn ghost" href="/docs/resume.pdf">Resume (PDF)</a>
+<a class="btn ghost" href="https://cemse.kaust.edu.sa/profiles/mohamed-bouaziz">KAUST profile</a>
+</div>
+</div>
+</div></section>
+
+<footer class="foot"><div class="wrap">
+<span>© 2026 Mohamed Bouaziz</span><span><a href="mailto:mohamed.bouaziz@kaust.edu.sa">Email</a> · <a href="https://www.linkedin.com/in/mohamed-bouaziz/">LinkedIn</a> · <a href="https://github.com/medbzkst">GitHub</a></span>
+</div></footer>
+
+<script src="/assets/site.js"></script>
+</body>
+</html>
