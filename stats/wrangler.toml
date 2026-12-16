@@ -2,6 +2,7 @@ name = "moe-dataflow"
 main = "src/worker.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
+preview_urls = false
 
 [vars]
 ALLOW_ORIGINS = "https://moe-dataflow.com,https://www.moe-dataflow.com"
@@ -10,4 +11,3 @@ ALLOW_ORIGINS = "https://moe-dataflow.com,https://www.moe-dataflow.com"
 binding = "DB"
 database_name = "moe-stats"
 database_id = "cbf91044-96ce-4193-881d-5c83307a296f"
-preview_urls = false
