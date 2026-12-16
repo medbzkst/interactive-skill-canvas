@@ -122,6 +122,9 @@ a{color:inherit}
 .item .when{font:500 13px "JetBrains Mono",monospace;color:var(--mute)}
 .item p{margin:6px 0 0;font-size:14.5px;color:var(--mute)}
 .item .award{display:inline-block;margin-top:8px;font-size:13px;font-weight:700;color:var(--leaf);background:color-mix(in oklab,var(--leaf) 14%,transparent);padding:3px 10px;border-radius:99px}
+.item.sponsored{border-color:color-mix(in oklab,var(--cu) 45%,var(--line));background:linear-gradient(180deg,color-mix(in oklab,var(--cu) 5%,var(--panel)),var(--panel))}
+.sponsor{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;font-weight:700;color:var(--cu);border:1px solid color-mix(in oklab,var(--cu) 55%,transparent);background:color-mix(in oklab,var(--cu) 8%,transparent);padding:3px 11px;border-radius:99px}
+.sponsor::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--cu)}
 .lvl{font:600 12px "JetBrains Mono",monospace;padding:2px 8px;border-radius:99px;background:var(--bg2);color:var(--mute);margin-left:6px;vertical-align:2px}
 
 /* repos */

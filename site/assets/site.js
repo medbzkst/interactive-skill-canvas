@@ -30,12 +30,12 @@ const JOBS=[
  ['Aug – Sep 2020','Research intern','University of Trento, Italy','Modelled multi-FPGA routing as a mixed-integer linear program.']
 ];
 const TA=[
- ['CS356: Hardware Accelerator Architectures','PhD',"Spring '25",'Designed an HLS tutorial from scratch, ran the tutorial sessions and graded the course project.'],
+ ['CS356: Hardware Accelerator Architectures','PhD',"Spring '25, '26",'Designed an HLS tutorial from scratch, ran the tutorial sessions and graded the course project.'],
  ['CS256: Digital Design and Computer Architecture','MS',"Fall '23, '24, '25",'Vivado tutorials and help sessions for the course project, an arcade game in SystemVerilog.'],
  ['CS280: System Architecture and Performance','MS',"Fall '23",'Grading and student support.']
 ];
 const WS=[
- ['High-Level Synthesis and AMD NPU Programming',"Summer '25",'Sessions on HLS design and AMD NPU programming, sponsored by AMD with FPGA boards and an NPU machine.'],
+ ['High-Level Synthesis and AMD NPU Programming',"Summer '25",'Sessions on HLS design and AMD NPU programming, with FPGA boards and an NPU machine provided by AMD.','Sponsored by AMD'],
  ['Digital Design and Computer Architecture',"Spring '23",'Lectures on digital design, FPGA architecture, RISC-V and Verilog.']
 ];
 const MT=[
@@ -85,7 +85,7 @@ $$('#layers button').forEach(b=>b.addEventListener('click',()=>{setFilter(b.data
 /* ---------- experience, teaching, repos, pubs ---------- */
 $('#timeline').innerHTML=JOBS.map(([w,r,p,d])=>`<li><div class="when">${w}</div><h3>${r}</h3><div class="where">${p}</div><p>${d}</p></li>`).join('');
 $('#ta').innerHTML=TA.map(([c,l,w,d])=>`<div class="item"><b>${c}<span class="lvl">${l}</span></b><span class="when">${w}</span><p>${d}</p></div>`).join('');
-$('#ws').innerHTML=WS.map(([c,w,d])=>`<div class="item"><b>${c}</b><span class="when">${w}</span><p>${d}</p></div>`).join('');
+$('#ws').innerHTML=WS.map(([c,w,d,sp])=>`<div class="item${sp?' sponsored':''}"><b>${c}</b><span class="when">${w}</span><p>${d}</p>${sp?`<span class="sponsor">${sp}</span>`:''}</div>`).join('');
 $('#mt').innerHTML=MT.map(([c,w,s,d,a])=>`<div class="item"><b>${c}</b><span class="when">${w} · ${s}</span><p>${d}</p>${a?`<span class="award">${a}</span>`:''}</div>`).join('');
 $('#repos').innerHTML=REPOS.map(([n,u,d])=>`<a class="repo" href="${u}"><b>${n}</b><span>${d}</span></a>`).join('');
 const LBL={paper:'Paper',pdf:'PDF',slides:'Slides',poster:'Poster',code:'Code'};
