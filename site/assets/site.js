@@ -91,6 +91,7 @@ $('#surprise').addEventListener('click',()=>{const vis=$$('#cards .card:not(.hid
  c.scrollIntoView({behavior:RM?'auto':'smooth',block:'center'});c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash');c.focus({preventScroll:true})});
 
 /* ---------- MoE router ---------- */
+const T=(e,l)=>window.mbTrack&&window.mbTrack(e,l);
 const EX=Object.fromEntries(EXPERTS.map(e=>[e.id,e]));
 const papersOf=id=>[...new Set(PROBLEMS.filter(p=>p.w[id]).map(p=>p.slug))];
 const noise=(s,i)=>{let h=7;for(const c of s+i)h=(h*31+c.charCodeAt(0))>>>0;return .008+(h%14)/1000};
@@ -115,9 +116,10 @@ function route(w,title,custom){
  },RM?0:450)}
 function routeProblem(i){$$('#moe-probs button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));const p=PROBLEMS[i];route(gateFor(p),p.q,false)}
 $('#moe-probs').innerHTML=PROBLEMS.map(p=>`<button type="button" aria-pressed="false">${esc(p.q)}</button>`).join('');
-$$('#moe-probs button').forEach((b,i)=>b.addEventListener('click',()=>routeProblem(i)));
+$$('#moe-probs button').forEach((b,i)=>b.addEventListener('click',()=>{routeProblem(i);T('moe',PROBLEMS[i].q)}));
 $('#moe-form').addEventListener('submit',e=>{e.preventDefault();const v=$('#moe-in').value.trim().slice(0,140);if(!v)return;
  $$('#moe-probs button').forEach(b=>b.setAttribute('aria-pressed','false'));const w=gateText(v);
+ T('moe_typed',w?w.map((x,i)=>[x,i]).sort((a,b)=>b[0]-a[0]).filter(([x],k)=>k<2||x>=.2).map(([,i])=>EXPERTS[i].name.replace(/ expert$/,'')).join(' + '):'unsure');
  if(!w){clearTimeout(routeT);$('#moe-gate').classList.remove('busy');$('#moe-q').textContent=v;
   $('#moe-bars').innerHTML=EXPERTS.map(e=>`<div class="gb"><span class="gn">${e.name}</span><span class="gt"><i style="width:12.5%"></i></span><span class="gv">?</span></div>`).join('');
   $$('#experts .expert').forEach(c=>c.classList.remove('on'));
@@ -126,7 +128,7 @@ $('#moe-form').addEventListener('submit',e=>{e.preventDefault();const v=$('#moe-
 $('#experts').innerHTML=EXPERTS.map(e=>`<div class="expert"><div class="eh"><b>${e.code}</b><div><h3>${e.name}</h3><p>${e.line}</p></div></div>
 <div class="tools">${e.tools.map(t=>`<span>${esc(t)}</span>`).join('')}</div>
 <button type="button" data-x="${e.id}">See ${papersOf(e.id).length} papers →</button></div>`).join('');
-$$('#experts button').forEach(b=>b.addEventListener('click',()=>{filterExpert(b.dataset.x);$('#work').scrollIntoView({behavior:RM?'auto':'smooth'})}));
+$$('#experts button').forEach(b=>b.addEventListener('click',()=>{filterExpert(b.dataset.x);T('expert',EX[b.dataset.x].name);$('#work').scrollIntoView({behavior:RM?'auto':'smooth'})}));
 function filterExpert(id){const keep=papersOf(id);chips();filter='x';
  $$('#filters button').forEach(b=>b.setAttribute('aria-pressed','false'));
  $('#filters').insertAdjacentHTML('beforeend',`<button type="button" aria-pressed="true" id="xchip">${EX[id].name}<span>✕</span></button>`);

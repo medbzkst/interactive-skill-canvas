@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>MoE stats</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#faf6f5,#120a0b);--panel:light-dark(#fff,#221516);--ink:light-dark(#1f1315,#f4e9e9);--mute:light-dark(#6b5658,#bba5a6);--line:light-dark(#e7d8d7,#3b2729);--red:light-dark(#c8101c,#ff5c66);--bar:light-dark(#f6d9db,#4a1e22);--navy:light-dark(#1d3f6e,#8db4ea)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:#b3000c;color:#fff;padding:18px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+header h1{margin:0;font-size:20px}header h1 b{background:#fff;color:#b3000c;font:700 12px ui-monospace,monospace;padding:4px 6px;border-radius:6px;margin-right:8px;vertical-align:2px}
+.rng button{min-height:36px;padding:4px 12px;border-radius:99px;border:1px solid #ffffff66;background:transparent;color:#fff;font:600 14px system-ui;cursor:pointer}
+.rng button[aria-pressed=true]{background:#fff;color:#b3000c}
+main{padding:20px max(4vw,16px) 48px;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.card.wide{grid-column:1/-1}
+h2{margin:0 0 10px;font-size:16px}h2 small{color:var(--mute);font-weight:500}
+.kpis{display:flex;flex-wrap:wrap;gap:28px}.kpi b{display:block;font-size:34px;line-height:1.1;color:var(--red)}.kpi span{color:var(--mute);font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:5px 6px;text-align:left;vertical-align:top}th{color:var(--mute);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;width:1%}
+tr+tr td{border-top:1px solid var(--line)}
+.b{position:relative}.b i{position:absolute;inset:3px auto 3px 0;background:var(--bar);border-radius:4px;z-index:0}.b span{position:relative}
+.mono{font-family:ui-monospace,monospace;font-size:13px}.mute{color:var(--mute)}
+.chart{display:flex;align-items:flex-end;gap:2px;height:90px;margin-top:14px}.chart div{flex:1;background:var(--red);border-radius:3px 3px 0 0;min-height:2px}
+.path{color:var(--navy)}
+.empty{color:var(--mute);font-style:italic}
+</style></head><body>
+<header><h1><b>MoE</b>Visitors to moe-dataflow.com</h1>
+<div class="rng" id="rng"><button data-d="1">Today</button> <button data-d="7">7 days</button> <button data-d="30" aria-pressed="true">30 days</button> <button data-d="90">90 days</button> <button data-d="365">Year</button></div></header>
+<main id="m"><p class="mute">Loading…</p></main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const flag=c=>c&&c.length===2?String.fromCodePoint(...[...c.toUpperCase()].map(x=>127397+x.charCodeAt(0)))+' '+c:'?';
+const NAMES={click:'Link clicks',moe:'MoE problems picked',moe_typed:'MoE typed (matched experts)',expert:'Expert cards opened',demo:'Demo buttons pressed'};
+function table(rows,cols,key){if(!rows.length)return '<p class="empty">Nothing yet.</p>';const max=Math.max(...rows.map(r=>+r[key]||0),1);
+ return `<table><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr>${rows.map(r=>`<tr>${cols.map((c,i)=>i===0?`<td class="b"><i style="width:${(+r[key]||0)/max*100}%"></i><span>${c[1](r)}</span></td>`:`<td class="n">${c[1](r)}</td>`).join('')}</tr>`).join('')}</table>`}
+async function load(d){
+ const r=await fetch('/api?days='+d,{cache:'no-store'});const s=await r.json();
+ {const m=Object.fromEntries(s.byDay.map(x=>[x.day,x]));const out=[];for(let t=Date.parse(s.since+'T00:00:00Z');t<=Date.now();t+=864e5){const k=new Date(t).toISOString().slice(0,10);out.push(m[k]||{day:k,views:0,visitors:0})}s.byDay=out}
+ const t=s.totals||{};const ev={};for(const e of s.events){(ev[e.ev]??=[]).push(e)}
+ $('#m').innerHTML=`
+<section class="card wide"><div class="kpis">
+<div class="kpi"><b>${t.visitors||0}</b><span>visitors</span></div>
+<div class="kpi"><b>${t.views||0}</b><span>page views</span></div>
+<div class="kpi"><b>${(ev.click||[]).filter(e=>e.label==='resume').reduce((a,e)=>a+e.n,0)}</b><span>resume opens</span></div>
+<div class="kpi"><b>${(ev.click||[]).filter(e=>e.label==='email').reduce((a,e)=>a+e.n,0)}</b><span>email clicks</span></div>
+<div class="kpi"><b>${s.orgs.length}</b><span>networks</span></div></div>
+<div class="chart" title="Visitors per day">${s.byDay.map(x=>`<div title="${x.day}: ${x.visitors} visitors" style="height:${x.visitors/Math.max(...s.byDay.map(y=>y.visitors),1)*100}%"></div>`).join('')}</div></section>
+<section class="card"><h2>Who <small>network name: campus, company or internet provider</small></h2>${table(s.orgs,[['Network',r=>esc(r.org||'Unknown')],['',r=>flag(r.country)],['Visitors',r=>r.visitors],['Views',r=>r.views]],'visitors')}</section>
+<section class="card"><h2>Countries</h2>${table(s.countries,[['Country',r=>flag(r.country)],['Visitors',r=>r.visitors]],'visitors')}
+<h2 style="margin-top:18px">Came from</h2>${table(s.refs,[['Site',r=>esc(r.ref)],['Visitors',r=>r.visitors]],'visitors')}
+<h2 style="margin-top:18px">Devices</h2>${table(s.devices,[['Device',r=>esc(r.device)],['Visitors',r=>r.visitors]],'visitors')}</section>
+<section class="card"><h2>Pages</h2>${table(s.pages,[['Page',r=>`<span class="path mono">${esc(r.path)}</span>`],['Visitors',r=>r.visitors],['Views',r=>r.views]],'views')}</section>
+<section class="card"><h2>Attention <small>read to the end, and average time</small></h2>${table(s.depth.map(x=>({...x,secs:(s.time.find(y=>y.path===x.path)||{}).secs})),[['Page',r=>`<span class="path mono">${esc(r.path)}</span>`],['Reached end',r=>`${r.bottom}/${r.visitors}`],['Avg time',r=>r.secs!=null?Math.floor(r.secs/60)+':'+String(r.secs%60).padStart(2,'0'):'–']],'visitors')}</section>
+${Object.keys(NAMES).map(k=>`<section class="card"><h2>${NAMES[k]}</h2>${table(ev[k]||[],[['',r=>esc(r.label)],['Times',r=>r.n],['Visitors',r=>r.visitors]],'n')}</section>`).join('')}
+<section class="card wide"><h2>Visits <small>one row per visitor per day, newest first</small></h2>${s.journeys.length?`<table><tr><th>When (your time)</th><th>Who</th><th>Pages, in order</th><th>Did</th></tr>${s.journeys.map(j=>`<tr><td class="mono" style="white-space:nowrap">${new Date(j.first).toLocaleString([], {month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${esc(j.org||'Unknown')}<br><span class="mute">${flag(j.country)}${j.ref?' · from '+esc(j.ref):''}</span></td><td class="mono path">${esc(j.pages||'')}</td><td class="mute">${esc(j.actions||'')}</td></tr>`).join('')}</table>`:'<p class="empty">Nothing yet.</p>'}</section>`;
+}
+document.querySelectorAll('#rng button').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('#rng button').forEach(x=>x.setAttribute('aria-pressed',x===b));load(b.dataset.d)}));
+load(30);
+</script></body></html>
