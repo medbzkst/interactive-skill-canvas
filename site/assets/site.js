@@ -16,11 +16,26 @@ const WORK=[
  {slug:'mlir-cgra',venue:'ASAP PhD Forum',year:2024,hook:'Shape the accelerator to the code, with MLIR',kpi:'4',kpil:'MLIR passes from plain C to AI Engine vectors',tags:['MLIR','CGRA','AI Engines'],areas:['comp','arch'],title:'Leveraging MLIR for Efficient Irregular-Shaped CGRA Overlay Design',links:{paper:'https://ieeexplore.ieee.org/document/10631104',pdf:'/papers/pdf/asap24cgraoverlay.pdf',poster:'/posters/asap24cgraoverlay.pdf'}},
  {slug:'parallel-routing',venue:'IEEE Access',year:2023,hook:'Routing FPGA wires in parallel, with prices instead of rules',kpi:'45%',kpil:'shorter wires than the standard VPR router',tags:['EDA','Optimization','Multicore'],areas:['comp','fpga','hpc'],title:'Parallel FPGA Routers With Lagrange Relaxation',links:{paper:'https://ieeexplore.ieee.org/abstract/document/10301420'}}
 ];
-const LAYERS=[
- {key:'hpc',name:'Applications',line:'Make real workloads fast',c:'#d98c1f',tools:['Monte Carlo','Stencils','Linear algebra','Random numbers','Signal processing']},
- {key:'comp',name:'Compilers & tools',line:'Turn code into efficient hardware and vectors',c:'var(--cu)',tools:['MLIR','LLVM / Clang','Polygeist','HLS (Vitis HLS)','Auto-vectorization','ILP / LP','Place & route']},
- {key:'arch',name:'Architecture',line:'Design the datapath that fits the problem',c:'var(--leaf)',tools:['Dataflow overlays','CGRAs','Spatial accelerators','Systolic arrays','SIMD / vector units']},
- {key:'fpga',name:'Hardware',line:'Get the most from the silicon',c:'#2f8f8a',tools:['AMD Versal FPGAs','AI Engines','AMD NPUs','DSP58 / DSP48','x86 AVX-512','Arm SVE2','Nvidia GPUs (CUDA)']}
+const EXPERTS=[
+ {id:'comp',name:'Compiler expert',code:'IR',line:'Lowers code to fast vectors and hardware',tools:['MLIR','LLVM / Clang','Polygeist','Auto-vectorization'],kw:['mlir','llvm','clang','compiler','compile','polygeist','lowering','codegen','code generation','vectoriz','loop','kernel']},
+ {id:'hls',name:'HLS expert',code:'C++',line:'Turns C++ into hardware that rivals hand-written RTL',tools:['Vitis HLS','DSP mapping','Pragmas','Dataflow pipelines'],kw:['hls','high-level synthesis','high level synthesis','c++ to','rtl','verilog','pragma','synthes']},
+ {id:'fpga',name:'FPGA expert',code:'LUT',line:'Knows every block on the fabric',tools:['AMD Versal','Vivado','DSP58 / DSP48','Place & route'],kw:['fpga','vivado','versal','dsp','lut','bitstream','timing','alveo','xilinx','fabric','reconfigur']},
+ {id:'flow',name:'Dataflow architect',code:'→→',line:'Designs spatial datapaths and overlays',tools:['Dataflow overlays','Systolic arrays','Streaming','Spatial accelerators'],kw:['dataflow','data flow','spatial','overlay','systolic','pipeline','stream','accelerat','architect','hardware design','asic','chip']},
+ {id:'cgra',name:'CGRA expert',code:'PE',line:'Sizes arrays of processing elements',tools:['CGRA sizing','OpenCGRA','CGRA-ME','Heterogeneous PEs'],kw:['cgra','coarse-grained','coarse grained','processing element','heterogeneous']},
+ {id:'npu',name:'NPU expert',code:'NPU',line:'Programs AI Engines and neural processors',tools:['AMD AI Engines','AMD NPUs','AIE-API','Vector intrinsics'],kw:['npu','ai engine','aie','xdna','tensor','neural','vector processor','ai accelerator',' ai ','machine learning',' ml ','inference']},
+ {id:'hpc',name:'HPC expert',code:'Σ',line:'Makes real workloads fast on CPUs and GPUs',tools:['CUDA','OpenMP / MPI','AVX-512 / SVE2','Monte Carlo'],kw:['hpc','performance','cuda','gpu','openmp','mpi','simd','avx','sve','parallel','cpu','fast','speed','slow','simulation','monte carlo','finance','scal','throughput','latency','benchmark']},
+ {id:'opt',name:'Optimization expert',code:'min',line:'Turns design choices into solvable models',tools:['ILP / LP','Lagrange relaxation','Cost models','Design-space search'],kw:['ilp','milp','optimi','lagrange','solver','cost model','design space','schedul','routing','route','allocat','sizing','trade-off','tradeoff']}
+];
+const PROBLEMS=[
+ {q:'Switch an FPGA between accelerators fast',ex:['fpga','flow'],slug:'overlay-generation'},
+ {q:'Price options faster than a server CPU',ex:['npu','hpc'],slug:'option-pricing'},
+ {q:'Get hand-written quality from C++',ex:['hls','fpga'],slug:'native-hls'},
+ {q:'Build only the hardware a workload needs',ex:['cgra','opt'],slug:'adaptra'},
+ {q:'Vectorize an irregular kernel',ex:['comp','hpc'],slug:'simd-packing'},
+ {q:'Pick the right unit for float math',ex:['fpga','npu'],slug:'fp-versal-bench'},
+ {q:'Generate random numbers inside a pipeline',ex:['flow','npu'],slug:'prngine'},
+ {q:'Shape the hardware to the code',ex:['comp','cgra'],slug:'mlir-cgra'},
+ {q:'Route an FPGA design on every core',ex:['opt','hpc'],slug:'parallel-routing'}
 ];
 const JOBS=[
  ['Aug 2023 – present','Doctoral researcher','KAUST, Saudi Arabia','Efficient compilation and deployment of dataflow applications on reconfigurable architectures.'],
@@ -56,7 +71,7 @@ const REPOS=[
 const SPARK=['M10 90L40 50 60 70 90 20','M20 20h60v60H20zM50 20v60M20 50h60','M10 80c20-60 60-60 80 0','M20 80V40h20v40M60 80V20h20v60'];
 let filter='all';
 function cards(){
- $('#cards').innerHTML=WORK.map((w,i)=>`<a class="card" href="/work/${w.slug}/" data-areas="${w.areas.join(' ')}">
+ $('#cards').innerHTML=WORK.map((w,i)=>`<a class="card" href="/work/${w.slug}/" data-slug="${w.slug}" data-areas="${w.areas.join(' ')}">
 <svg class="spark" viewBox="0 0 100 100" aria-hidden="true"><path d="${SPARK[i%4]}" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
 <div class="meta"><span>${esc(w.venue)}</span><span>${w.year}</span></div>
 <div class="kpi">${esc(w.kpi)}</div><div class="kpil">${esc(w.kpil)}</div>
@@ -75,12 +90,49 @@ cards();chips();
 $('#surprise').addEventListener('click',()=>{const vis=$$('#cards .card:not(.hide)');const c=vis[Math.floor(Math.random()*vis.length)];
  c.scrollIntoView({behavior:RM?'auto':'smooth',block:'center'});c.classList.remove('flash');void c.offsetWidth;c.classList.add('flash');c.focus({preventScroll:true})});
 
-/* ---------- layers ---------- */
-$('#layers').innerHTML=LAYERS.map(l=>{const n=WORK.filter(w=>w.areas.includes(l.key)).length;
- return `<div class="layer" style="--c:${l.c}"><div><h3>${l.name}</h3><p>${l.line}</p></div>
-<div class="tools">${l.tools.map(t=>`<span>${esc(t)}</span>`).join('')}</div>
-<button data-k="${l.key}">See ${n} papers →</button></div>`}).join('');
-$$('#layers button').forEach(b=>b.addEventListener('click',()=>{setFilter(b.dataset.k);$('#work').scrollIntoView({behavior:RM?'auto':'smooth'})}));
+/* ---------- MoE router ---------- */
+const EX=Object.fromEntries(EXPERTS.map(e=>[e.id,e]));
+const papersOf=id=>[...new Set(PROBLEMS.filter(p=>p.ex.includes(id)).map(p=>p.slug))];
+const noise=(s,i)=>{let h=7;for(const c of s+i)h=(h*31+c.charCodeAt(0))>>>0;return .02+(h%50)/1000};
+function gateFor(p){const w=EXPERTS.map((e,i)=>p.ex[0]===e.id?.5:p.ex[1]===e.id?.32:noise(p.q,i));const t=w.reduce((a,b)=>a+b,0);return w.map(x=>x/t)}
+function gateText(txt){const t=' '+txt.toLowerCase()+' ';const sc=EXPERTS.map(e=>e.kw.reduce((s,k)=>s+(t.includes(k)?1:0),0));
+ if(!sc.some(x=>x))return null;
+ const ex=sc.map(x=>Math.exp(x*1.1));const s=ex.reduce((a,b)=>a+b,0);return ex.map(x=>x/s)}
+let routeT=0;
+function route(w,title,custom){
+ const order=w.map((x,i)=>[x,i]).sort((a,b)=>b[0]-a[0]),top=[order[0][1],order[1][1]];
+ const box=$('#moe-gate');box.classList.add('busy');
+ $('#moe-bars').innerHTML=EXPERTS.map((e,i)=>`<div class="gb${top.includes(i)?' win':''}"><span class="gn">${e.name}</span><span class="gt"><i style="width:0" data-w="${(w[i]*100).toFixed(1)}"></i></span><span class="gv">${Math.round(w[i]*100)}%</span></div>`).join('');
+ $('#moe-q').textContent=title;
+ $$('#experts .expert').forEach((c,i)=>c.classList.toggle('on',top.includes(i)));
+ $('#moe-out').innerHTML='<p class="moe-wait">Routing…</p>';
+ clearTimeout(routeT);
+ routeT=setTimeout(()=>{$$('#moe-bars i').forEach(i=>i.style.width=i.dataset.w+'%');box.classList.remove('busy');
+  const pick=custom?PROBLEMS.map(p=>[p.ex.reduce((s,id)=>s+w[EXPERTS.findIndex(e=>e.id===id)],0),p]).sort((a,b)=>b[0]-a[0])[0][1]:PROBLEMS.find(p=>p.q===title);
+  const wk=pick&&WORK.find(x=>x.slug===pick.slug);
+  $('#moe-out').innerHTML=`<div class="pair">${top.map(i=>`<span class="xp"><b>${EXPERTS[i].code}</b>${EXPERTS[i].name}</span>`).join('<span class="plus">+</span>')}</div>`+
+   (wk?`<a class="res" href="/work/${wk.slug}/"><small>${custom?'Closest work':'Their result'}</small><b>${esc(wk.kpi)}</b><span>${esc(wk.hook)}</span><em>Play with it →</em></a>`:'');
+ },RM?0:450)}
+function routeProblem(i){$$('#moe-probs button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));const p=PROBLEMS[i];route(gateFor(p),p.q,false)}
+$('#moe-probs').innerHTML=PROBLEMS.map(p=>`<button type="button" aria-pressed="false">${esc(p.q)}</button>`).join('');
+$$('#moe-probs button').forEach((b,i)=>b.addEventListener('click',()=>routeProblem(i)));
+$('#moe-form').addEventListener('submit',e=>{e.preventDefault();const v=$('#moe-in').value.trim().slice(0,140);if(!v)return;
+ $$('#moe-probs button').forEach(b=>b.setAttribute('aria-pressed','false'));const w=gateText(v);
+ if(!w){clearTimeout(routeT);$('#moe-gate').classList.remove('busy');$('#moe-q').textContent=v;
+  $('#moe-bars').innerHTML=EXPERTS.map(e=>`<div class="gb"><span class="gn">${e.name}</span><span class="gt"><i style="width:12.5%"></i></span><span class="gv">?</span></div>`).join('');
+  $$('#experts .expert').forEach(c=>c.classList.remove('on'));
+  $('#moe-out').innerHTML=`<div class="res unsure"><small>The router is unsure</small><span>No expert claims this one yet. That usually means it is worth a conversation.</span><a class="btn" href="mailto:mohamed.bouaziz@kaust.edu.sa">Ask Mohamed directly</a></div>`;return}
+ route(w,v,true)});
+$('#experts').innerHTML=EXPERTS.map(e=>`<div class="expert"><div class="eh"><b>${e.code}</b><div><h3>${e.name}</h3><p>${e.line}</p></div></div>
+<div class="tools">${e.tools.map(t=>`<span>${esc(t)}</span>`).join('')}</div>
+<button type="button" data-x="${e.id}">See ${papersOf(e.id).length} papers →</button></div>`).join('');
+$$('#experts button').forEach(b=>b.addEventListener('click',()=>{filterExpert(b.dataset.x);$('#work').scrollIntoView({behavior:RM?'auto':'smooth'})}));
+function filterExpert(id){const keep=papersOf(id);chips();filter='x';
+ $$('#filters button').forEach(b=>b.setAttribute('aria-pressed','false'));
+ $('#filters').insertAdjacentHTML('beforeend',`<button type="button" aria-pressed="true" id="xchip">${EX[id].name}<span>✕</span></button>`);
+ $('#xchip').addEventListener('click',()=>{chips();setFilter('all')});
+ $$('#cards .card').forEach(c=>c.classList.toggle('hide',!keep.includes(c.dataset.slug)))}
+routeProblem(0);
 
 /* ---------- experience, teaching, repos, pubs ---------- */
 $('#timeline').innerHTML=JOBS.map(([w,r,p,d])=>`<li><div class="when">${w}</div><h3>${r}</h3><div class="where">${p}</div><p>${d}</p></li>`).join('');
