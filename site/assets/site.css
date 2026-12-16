@@ -185,10 +185,11 @@ a{color:inherit}
 .moe-gate.busy h3 span{animation:moespin .6s linear infinite}
 @keyframes moespin{to{transform:rotate(360deg)}}
 .moe-wait{color:var(--mute);font:500 14px "JetBrains Mono",monospace;margin:0}
-.pair{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px}
+.pair{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-bottom:14px}
 .xp{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:12px;border:2px solid var(--cu);font-weight:700;font-size:14.5px;animation:moepop .35s ease-out both}
+.xp small{font:600 12.5px "JetBrains Mono",monospace;color:var(--cu)}
 .xp b{font:700 12px "JetBrains Mono",monospace;background:var(--cu);color:#fff;padding:3px 6px;border-radius:6px}
-.plus{font:700 20px "Red Hat Display",sans-serif;color:var(--mute)}
+.plus{display:none}
 @keyframes moepop{from{opacity:0;transform:scale(.88)}}
 .res{display:block;text-decoration:none;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px;transition:border-color .2s;animation:moepop .35s .08s ease-out both}
 a.res:hover{border-color:var(--cu)}

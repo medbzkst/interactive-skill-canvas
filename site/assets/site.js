@@ -27,15 +27,15 @@ const EXPERTS=[
  {id:'opt',name:'Optimization expert',code:'min',line:'Turns design choices into solvable models',tools:['ILP / LP','Lagrange relaxation','Cost models','Design-space search'],kw:['ilp','milp','optimi','lagrange','solver','cost model','design space','schedul','routing','route','allocat','sizing','trade-off','tradeoff']}
 ];
 const PROBLEMS=[
- {q:'Switch an FPGA between accelerators fast',ex:['fpga','flow'],slug:'overlay-generation'},
- {q:'Price options faster than a server CPU',ex:['npu','hpc'],slug:'option-pricing'},
- {q:'Get hand-written quality from C++',ex:['hls','fpga'],slug:'native-hls'},
- {q:'Build only the hardware a workload needs',ex:['cgra','opt'],slug:'adaptra'},
- {q:'Vectorize an irregular kernel',ex:['comp','hpc'],slug:'simd-packing'},
- {q:'Pick the right unit for float math',ex:['fpga','npu'],slug:'fp-versal-bench'},
- {q:'Generate random numbers inside a pipeline',ex:['flow','npu'],slug:'prngine'},
- {q:'Shape the hardware to the code',ex:['comp','cgra'],slug:'mlir-cgra'},
- {q:'Route an FPGA design on every core',ex:['opt','hpc'],slug:'parallel-routing'}
+ {q:'Switch an FPGA between accelerators fast',w:{fpga:.32,flow:.3,comp:.16,opt:.14},slug:'overlay-generation'},
+ {q:'Price options faster than a server CPU',w:{npu:.4,hpc:.36,opt:.15},slug:'option-pricing'},
+ {q:'Get hand-written quality from C++',w:{hls:.52,fpga:.34},slug:'native-hls'},
+ {q:'Build only the hardware a workload needs',w:{cgra:.36,opt:.27,fpga:.18,comp:.1},slug:'adaptra'},
+ {q:'Vectorize an irregular kernel',w:{comp:.52,hpc:.34},slug:'simd-packing'},
+ {q:'Pick the right unit for float math',w:{fpga:.38,npu:.33,hls:.15},slug:'fp-versal-bench'},
+ {q:'Generate random numbers inside a pipeline',w:{flow:.52,npu:.34},slug:'prngine'},
+ {q:'Shape the hardware to the code',w:{comp:.38,cgra:.33,opt:.18},slug:'mlir-cgra'},
+ {q:'Route an FPGA design on every core',w:{opt:.42,fpga:.3,hpc:.15},slug:'parallel-routing'}
 ];
 const JOBS=[
  ['Aug 2023 – present','Doctoral researcher','KAUST, Saudi Arabia','Efficient compilation and deployment of dataflow applications on reconfigurable architectures.'],
@@ -92,15 +92,15 @@ $('#surprise').addEventListener('click',()=>{const vis=$$('#cards .card:not(.hid
 
 /* ---------- MoE router ---------- */
 const EX=Object.fromEntries(EXPERTS.map(e=>[e.id,e]));
-const papersOf=id=>[...new Set(PROBLEMS.filter(p=>p.ex.includes(id)).map(p=>p.slug))];
-const noise=(s,i)=>{let h=7;for(const c of s+i)h=(h*31+c.charCodeAt(0))>>>0;return .02+(h%50)/1000};
-function gateFor(p){const w=EXPERTS.map((e,i)=>p.ex[0]===e.id?.5:p.ex[1]===e.id?.32:noise(p.q,i));const t=w.reduce((a,b)=>a+b,0);return w.map(x=>x/t)}
+const papersOf=id=>[...new Set(PROBLEMS.filter(p=>p.w[id]).map(p=>p.slug))];
+const noise=(s,i)=>{let h=7;for(const c of s+i)h=(h*31+c.charCodeAt(0))>>>0;return .008+(h%14)/1000};
+function gateFor(p){const w=EXPERTS.map((e,i)=>p.w[e.id]||noise(p.q,i));const t=w.reduce((a,b)=>a+b,0);return w.map(x=>x/t)}
 function gateText(txt){const t=' '+txt.toLowerCase()+' ';const sc=EXPERTS.map(e=>e.kw.reduce((s,k)=>s+(t.includes(k)?1:0),0));
  if(!sc.some(x=>x))return null;
  const ex=sc.map(x=>Math.exp(x*1.1));const s=ex.reduce((a,b)=>a+b,0);return ex.map(x=>x/s)}
 let routeT=0;
 function route(w,title,custom){
- const order=w.map((x,i)=>[x,i]).sort((a,b)=>b[0]-a[0]),top=[order[0][1],order[1][1]];
+ const order=w.map((x,i)=>[x,i]).sort((a,b)=>b[0]-a[0]),top=order.filter(([x],k)=>k<2||(k<4&&x>=(custom?.2:.08))).map(o=>o[1]);
  const box=$('#moe-gate');box.classList.add('busy');
  $('#moe-bars').innerHTML=EXPERTS.map((e,i)=>`<div class="gb${top.includes(i)?' win':''}"><span class="gn">${e.name}</span><span class="gt"><i style="width:0" data-w="${(w[i]*100).toFixed(1)}"></i></span><span class="gv">${Math.round(w[i]*100)}%</span></div>`).join('');
  $('#moe-q').textContent=title;
@@ -108,9 +108,9 @@ function route(w,title,custom){
  $('#moe-out').innerHTML='<p class="moe-wait">Routing…</p>';
  clearTimeout(routeT);
  routeT=setTimeout(()=>{$$('#moe-bars i').forEach(i=>i.style.width=i.dataset.w+'%');box.classList.remove('busy');
-  const pick=custom?PROBLEMS.map(p=>[p.ex.reduce((s,id)=>s+w[EXPERTS.findIndex(e=>e.id===id)],0),p]).sort((a,b)=>b[0]-a[0])[0][1]:PROBLEMS.find(p=>p.q===title);
+  const pick=custom?PROBLEMS.map(p=>[Object.entries(p.w).reduce((s,[id,x])=>s+x*w[EXPERTS.findIndex(e=>e.id===id)],0),p]).sort((a,b)=>b[0]-a[0])[0][1]:PROBLEMS.find(p=>p.q===title);
   const wk=pick&&WORK.find(x=>x.slug===pick.slug);
-  $('#moe-out').innerHTML=`<div class="pair">${top.map(i=>`<span class="xp"><b>${EXPERTS[i].code}</b>${EXPERTS[i].name}</span>`).join('<span class="plus">+</span>')}</div>`+
+  $('#moe-out').innerHTML=`<div class="pair">${top.map(i=>`<span class="xp"><b>${EXPERTS[i].code}</b>${EXPERTS[i].name}<small>${Math.round(w[i]*100)}%</small></span>`).join('<span class="plus">+</span>')}</div>`+
    (wk?`<a class="res" href="/work/${wk.slug}/"><small>${custom?'Closest work':'Their result'}</small><b>${esc(wk.kpi)}</b><span>${esc(wk.hook)}</span><em>Play with it →</em></a>`:'');
  },RM?0:450)}
 function routeProblem(i){$$('#moe-probs button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));const p=PROBLEMS[i];route(gateFor(p),p.q,false)}
