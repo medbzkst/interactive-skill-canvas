@@ -17,10 +17,10 @@ const WORK=[
  {slug:'parallel-routing',venue:'IEEE Access',year:2023,hook:'Routing FPGA wires in parallel, with prices instead of rules',kpi:'45%',kpil:'shorter wires than the standard VPR router',tags:['EDA','Optimization','Multicore'],areas:['comp','fpga','hpc'],title:'Parallel FPGA Routers With Lagrange Relaxation',links:{paper:'https://ieeexplore.ieee.org/abstract/document/10301420'}}
 ];
 const LAYERS=[
- {key:'hpc',name:'Applications',line:'Make real workloads fast',c:'#c99a1c',tools:['Monte Carlo','Stencils','Linear algebra','Random numbers','Signal processing']},
+ {key:'hpc',name:'Applications',line:'Make real workloads fast',c:'#d98c1f',tools:['Monte Carlo','Stencils','Linear algebra','Random numbers','Signal processing']},
  {key:'comp',name:'Compilers & tools',line:'Turn code into efficient hardware and vectors',c:'var(--cu)',tools:['MLIR','LLVM / Clang','Polygeist','HLS (Vitis HLS)','Auto-vectorization','ILP / LP','Place & route']},
  {key:'arch',name:'Architecture',line:'Design the datapath that fits the problem',c:'var(--leaf)',tools:['Dataflow overlays','CGRAs','Spatial accelerators','Systolic arrays','SIMD / vector units']},
- {key:'fpga',name:'Hardware',line:'Get the most from the silicon',c:'#3b82c4',tools:['AMD Versal FPGAs','AI Engines','AMD NPUs','DSP58 / DSP48','x86 AVX-512','Arm SVE2','Nvidia GPUs (CUDA)']}
+ {key:'fpga',name:'Hardware',line:'Get the most from the silicon',c:'#2f8f8a',tools:['AMD Versal FPGAs','AI Engines','AMD NPUs','DSP58 / DSP48','x86 AVX-512','Arm SVE2','Nvidia GPUs (CUDA)']}
 ];
 const JOBS=[
  ['Aug 2023 – present','Doctoral researcher','KAUST, Saudi Arabia','Efficient compilation and deployment of dataflow applications on reconfigurable architectures.'],
@@ -103,14 +103,14 @@ function draw(t){ctx.clearRect(0,0,W,H);const g=cell*.16,s=cell-g;
  // links
  ctx.lineWidth=1.5;
  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const x=ox+c*cell+g/2,y=oy+r*cell+g/2,e=energy(r*cols+c,t);
-  if(c<cols-1){ctx.strokeStyle=`rgba(255,178,122,${.08+e*.6})`;ctx.beginPath();ctx.moveTo(x+s,y+s/2);ctx.lineTo(x+cell,y+s/2);ctx.stroke()}
-  if(r<rows-1){ctx.strokeStyle=`rgba(255,178,122,${.08+e*.6})`;ctx.beginPath();ctx.moveTo(x+s/2,y+s);ctx.lineTo(x+s/2,y+cell);ctx.stroke()}}
+  if(c<cols-1){ctx.strokeStyle=`rgba(255,255,255,${.12+e*.7})`;ctx.beginPath();ctx.moveTo(x+s,y+s/2);ctx.lineTo(x+cell,y+s/2);ctx.stroke()}
+  if(r<rows-1){ctx.strokeStyle=`rgba(255,255,255,${.12+e*.7})`;ctx.beginPath();ctx.moveTo(x+s/2,y+s);ctx.lineTo(x+s/2,y+cell);ctx.stroke()}}
  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const i=r*cols+c,x=ox+c*cell+g/2,y=oy+r*cell+g/2,e=energy(i,t);
-  ctx.fillStyle=i===hover?'rgba(127,211,173,.9)':`rgba(${Math.round(255*e+255*(1-e)*.0)},${Math.round(178*e)},${Math.round(122*e)},${.06+e*.75})`;
+  ctx.fillStyle=i===hover?'rgba(74,0,8,.9)':`rgba(255,255,255,${.07+e*.85})`;
   if(i!==hover&&e<.02)ctx.fillStyle='rgba(255,255,255,.06)';
-  ctx.strokeStyle=i===hover?'#7fd3ad':`rgba(255,255,255,${.16+e*.4})`;ctx.lineWidth=1;
+  ctx.strokeStyle=i===hover?'#4a0008':`rgba(255,255,255,${.16+e*.4})`;ctx.lineWidth=1;
   ctx.beginPath();ctx.roundRect(x,y,s,s,Math.min(8,s*.18));ctx.fill();ctx.stroke();
-  if(s>30){ctx.fillStyle=`rgba(255,255,255,${.22+e*.6})`;ctx.font=`500 ${Math.round(s*.22)}px "JetBrains Mono",monospace`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(e>.35?'×+':'PE',x+s/2,y+s/2)}}
+  if(s>30){ctx.fillStyle=e>.35&&i!==hover?`rgba(179,0,12,${.5+e*.5})`:`rgba(255,255,255,${.3+e*.6})`;ctx.font=`500 ${Math.round(s*.22)}px "JetBrains Mono",monospace`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(e>.35?'×+':'PE',x+s/2,y+s/2)}}
 }
 function loop(t){draw(t);waves=waves.filter(w=>t-w.t0<(22*90+500));
  if(!RM&&t-last>2600){last=t;waves.push({c:Math.floor(Math.random()*cols),r:Math.floor(Math.random()*rows),t0:t})}
