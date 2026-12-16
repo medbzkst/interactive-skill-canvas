@@ -1,0 +1,238 @@
+%-----------------------------------------------------------------------------------------------------------------------------------------------%
+%	The MIT License (MIT)
+%
+%	Copyright (c) 2021 Jitin Nair
+%
+%	Permission is hereby granted, free of charge, to any person obtaining a copy
+%	of this software and associated documentation files (the "Software"), to deal
+%	in the Software without restriction, including without limitation the rights
+%	to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+%	copies of the Software, and to permit persons to whom the Software is
+%	furnished to do so, subject to the following conditions:
+%	
+%	THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+%	IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+%	FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+%	AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+%	LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+%	OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+%	THE SOFTWARE.
+%	
+%
+%-----------------------------------------------------------------------------------------------------------------------------------------------%
+
+%----------------------------------------------------------------------------------------
+%	DOCUMENT DEFINITION
+%----------------------------------------------------------------------------------------
+
+% article class because we want to fully customize the page and not use a cv template
+\documentclass[a4paper,12pt]{article}
+
+%----------------------------------------------------------------------------------------
+%	FONT
+%----------------------------------------------------------------------------------------
+
+% % fontspec allows you to use TTF/OTF fonts directly
+% \usepackage{fontspec}
+% \defaultfontfeatures{Ligatures=TeX}
+
+% % modified for ShareLaTeX use
+% \setmainfont[
+% SmallCapsFont = Fontin-SmallCaps.otf,
+% BoldFont = Fontin-Bold.otf,
+% ItalicFont = Fontin-Italic.otf
+% ]
+% {Fontin.otf}
+
+%----------------------------------------------------------------------------------------
+%	PACKAGES
+%----------------------------------------------------------------------------------------
+\usepackage{url}
+\usepackage{parskip} 	
+
+%other packages for formatting
+\RequirePackage{color}
+\RequirePackage{graphicx}
+\usepackage[usenames,dvipsnames]{xcolor}
+\usepackage[scale=0.904]{geometry}
+
+%tabularx environment
+\usepackage{tabularx}
+
+%for lists within experience section
+\usepackage{enumitem}
+
+% centered version of 'X' col. type
+\newcolumntype{C}{>{\centering\arraybackslash}X} 
+
+%to prevent spillover of tabular into next pages
+\usepackage{supertabular}
+\usepackage{tabularx}
+\newlength{\fullcollw}
+\setlength{\fullcollw}{0.47\textwidth}
+
+%custom \section
+\usepackage{titlesec}				
+\usepackage{multicol}
+\usepackage{multirow}
+
+%CV Sections inspired by: 
+%http://stefano.italians.nl/archives/26
+\titleformat{\section}{\Large\scshape\raggedright}{}{0em}{}[\titlerule]
+\titlespacing{\section}{0pt}{10pt}{10pt}
+
+%for publications
+\usepackage[backend=bibtex,style=authoryear,sorting=ynt, maxbibnames=2]{biblatex}
+
+%Setup hyperref package, and colours for links
+\usepackage[unicode, draft=false]{hyperref}
+\definecolor{linkcolour}{rgb}{0,0.2,0.6}
+\hypersetup{colorlinks,breaklinks,urlcolor=linkcolour,linkcolor=linkcolour}
+\addbibresource{citations.bib}
+\setlength\bibitemsep{1em}
+
+%for social icons
+\usepackage{fontawesome5}
+
+%debug page outer frames
+%\usepackage{showframe}
+
+
+% job listing environments
+\newenvironment{jobshort}[2]
+    {
+    \begin{tabularx}{\linewidth}{@{}l X r@{}}
+    \textbf{#1} & \hfill &  #2 \\[3.75pt]
+    \end{tabularx}
+    }
+    {
+    }
+
+\newenvironment{joblong}[2]
+    {
+    \begin{tabularx}{\linewidth}{@{}l X r@{}}
+    \textbf{#1} & \hfill &  #2 \\[3.75pt]
+    \end{tabularx}
+    \begin{minipage}[t]{\linewidth}
+    \begin{itemize}[nosep,after=\strut, leftmargin=1em, itemsep=3pt,label=--]
+    }
+    {
+    \end{itemize}
+    \end{minipage}    
+    }
+
+
+
+%----------------------------------------------------------------------------------------
+%	BEGIN DOCUMENT
+%----------------------------------------------------------------------------------------
+\begin{document}
+
+% non-numbered pages
+\pagestyle{empty} 
+
+%----------------------------------------------------------------------------------------
+%	TITLE
+%----------------------------------------------------------------------------------------
+
+\begin{tabularx}{\linewidth}{@{} C @{}}
+\Huge{Mohamed Bouaziz} \\[7.5pt]
+\href{https://www.linkedin.com/in/mohamed-bouaziz/}{\raisebox{-0.05\height}\faLinkedin\ mohamed-bouaziz} \ $|$ \ 
+\href{https://github.com/medbzkst}{\raisebox{-0.05\height}\faGithub\ medbzkst} \ $|$ \ 
+\href{https://moe-dataflow.com/}{\raisebox{-0.05\height}\faGlobe \ moe-dataflow.com} \\[2pt]
+\href{mailto:mohamed.bouaziz@kaust.edu.sa}{\raisebox{-0.05\height}\faEnvelope \ mohamed.bouaziz@kaust.edu.sa} \ $|$ \ 
+\href{tel:+966555819368}{\raisebox{-0.05\height}\faMobile \ +966 555 819 368} \\
+\end{tabularx}
+
+%----------------------------------------------------------------------------------------
+% EXPERIENCE SECTIONS
+%----------------------------------------------------------------------------------------
+
+%Interests/ Keywords/ Summary
+\section{Summary}
+PhD researcher who takes computing from the algorithm down to the hardware. I build \textbf{compilers} (\textbf{MLIR}, \textbf{LLVM}, \textbf{HLS}) and \textbf{dataflow accelerators} on \textbf{FPGAs}, \textbf{CGRAs} and \textbf{AMD AI Engines}, and tune \textbf{HPC} code on CPUs and GPUs. First author of eight papers, each with an interactive explainer at \href{https://moe-dataflow.com/}{moe-dataflow.com}. Open to roles in hardware design, reconfigurable computing, spatial acceleration, compilers and performance engineering.
+
+%Experience
+\section{Work Experience}
+
+\begin{joblong}{Doctoral Researcher -- KAUST, Saudi Arabia}{Aug 2023 -- present}
+\item Efficient compilation and deployment of dataflow applications on reconfigurable architectures.
+\item \textbf{FPGA overlays:} bottom-up reconfigurable accelerator overlays, \textbf{10$\times$} faster with 19--22$\times$ less area.
+\item \textbf{HLS:} native FPGA hard blocks from unmodified HLS tools, \textbf{2.4--4.5$\times$} fewer LUTs than AutoSA.
+\item \textbf{CGRA sizing:} ILP-based heterogeneous CGRAs, \textbf{2.7$\times$} more power and area saved than REVAMP.
+\item \textbf{AMD AI Engines:} option pricing \textbf{13.4$\times$} faster than a 128-thread CPU; parallel RNGs; FP32 benchmarks.
+\item \textbf{SIMD compilers:} global SIMD packing, up to \textbf{1.14$\times$} faster than LLVM's SLP vectorizer.
+\end{joblong}
+
+\begin{jobshort}{Summer Research Intern -- INRIA Nancy, France}{Jun 2023 -- Aug 2023}
+Added MLIR support to an academic auto-vectorizer (\href{https://gitlab.inria.fr/bramas/autovesk/tree/mlir-extension}{Autovesk}) for AVX-512, AVX2 and SVE2.
+\end{jobshort}
+
+\begin{jobshort}{Graduate Research Intern -- KAUST, Saudi Arabia}{Sep 2021 -- Dec 2021}
+Identified extensions of CGRA-ME to support FPGA overlays.
+\end{jobshort}
+
+\begin{jobshort}{Research Intern -- TU Dresden, Germany}{Feb 2021 -- Aug 2021}
+Accelerated the VTR/VPR FPGA router using parallelism (published in IEEE Access).
+\end{jobshort}
+
+\begin{jobshort}{Research Intern -- University of Trento, Italy}{Aug 2020 -- Sep 2020}
+Modelled multi-FPGA routing as a MILP formulation.
+\end{jobshort}
+
+%----------------------------------------------------------------------------------------
+%	EDUCATION
+%----------------------------------------------------------------------------------------
+\section{Education}
+\begin{tabularx}{\linewidth}{@{}l X@{}}	
+2023 -- present & PhD (Computer Science) at \textbf{KAUST, Saudi Arabia} \hfill \normalsize  \\
+
+2022 -- 2023 & M.S. (Computer Science) at \textbf{KAUST, Saudi Arabia} \\ 
+
+2016 -- 2021 & Dipl.Ing.-- M.Eng. (Signals \& Systems) at \textbf{Ecole Polytechnique de Tunisie, Tunisia} \\
+\end{tabularx}
+
+%----------------------------------------------------------------------------------------
+%	SKILLS
+%----------------------------------------------------------------------------------------
+\section{Skills}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+Compilers & MLIR, LLVM/Clang, Polygeist, High-Level Synthesis (Vitis HLS), auto-vectorization, ILP/LP \\
+Hardware & Verilog/SystemVerilog, Vivado, Vitis, AMD AI Engine API, AMD Versal, AMD NPUs, DSP58/DSP48 \\
+HPC & C/C++, CUDA, OpenMP, MPI, Python (NumPy, CuPy), SIMD (AVX-512, AVX2, SVE2) \\
+\end{tabularx}
+
+%----------------------------------------------------------------------------------------
+%	TEACHING
+%----------------------------------------------------------------------------------------
+\section{Teaching \& Mentoring}
+
+\begin{joblong}{Teaching Assistant -- KAUST}{Fall 2023 -- present}
+\item Designed and taught the HLS tutorial for CS356 Hardware Accelerator Architectures (PhD).
+\item CS256 Digital Design and Computer Architecture (MS, three years) and CS280 System Architecture.
+\item Workshops on HLS and AMD NPU programming (AMD-sponsored, 2025) and on FPGAs and RISC-V (2023).
+\end{joblong}
+
+\begin{joblong}{Mentoring}{2022 -- present}
+\item Five summer interns (Purdue, UIUC, UW) on DSP58 FP32 datapaths and OpenCGRA; one ranked \textbf{3rd best internship} of 2024.
+\item Ongoing mentoring of new PhD students and MS thesis students in the lab.
+\end{joblong}
+
+%----------------------------------------------------------------------------------------
+%	PUBLICATIONS
+%----------------------------------------------------------------------------------------
+\section{Publications}
+\begin{refsection}[citations.bib]
+\nocite{*}
+\printbibliography[heading=none]
+\end{refsection}
+
+%----------------------------------------------------------------------------------------
+%	HONORS
+%----------------------------------------------------------------------------------------
+\section{Honors \& Awards}
+
+Dean's List Award - KAUST (2023 and 2025) \\
+Excellence Scholarship - Ecole Polytechnique de Tunisie \\
+Top 2\% National Exams for Entrance to Engineering Schools (Tunisia)
+\end{document}
