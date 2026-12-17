@@ -269,3 +269,5 @@ a.res:hover{border-color:var(--cu)}
  .mt,.mind-code,.mcol{transition:none}
  .mind-stage .mt>span,.mind-tape,.mind-stage[data-scene="3"] .mp{animation:none!important}
 }
+.llvm{white-space:nowrap;color:#fff;font-weight:700}
+.llvm b{display:inline-block;color:#ffd8a8;font-weight:900;transform:rotate(-8deg) translateY(-1px);text-decoration:underline wavy #ffd8a8 1px;text-underline-offset:3px}
