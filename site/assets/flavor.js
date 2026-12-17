@@ -29,12 +29,12 @@ const st=document.createElement('style');st.textContent=css;document.head.append
 const once=(el,fn,thr=.4)=>{const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();fn()}},{threshold:thr});io.observe(el)};
 
 if(path==='/'){
- const SIDE={work:'psst: try “Surprise me”. Choosing is the hard part.',
-  stack:'Between us, the router is keyword matching. It still beats my to-do list.',
+ const SIDE={work:'Choosing is the hard part. Just try “Surprise me”.',
+  stack:'Between us, the router is keyword matching.',
   experience:'Four labs, four countries. Same question everywhere: can it go faster?',
-  teaching:'Explaining a pipeline is the fastest way to find the bug in it.',
+  teaching:'A.K.A., I speak quite a lot, but in very simple terms.',
   code:'Everything here builds. I checked. Twice. Okay, once.',
-  publications:'Reviewer 2 says hi.'};
+  publications:'Where Reviewer 2 gave us a hard time.'};
  const BACK='okay, okay. focusing.';
  for(const [id,t] of Object.entries(SIDE)){const k=document.querySelector(`#${id} .kicker`);if(!k)continue;
   const s=document.createElement('span');s.className='thought';s.textContent=t;s.setAttribute('role','note');k.appendChild(s);
