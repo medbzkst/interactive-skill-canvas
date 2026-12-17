@@ -50,6 +50,26 @@
 </figure>
 </div></header>
 
+<section class="mind" id="mind" aria-label="What one line of code looks like to me">
+<a class="mind-skip" href="#work">Skip to the papers ↓</a>
+<div class="mind-stage" id="mind-stage" data-scene="0" aria-hidden="true">
+<div class="mind-code"><span class="k">y</span> = <span class="k">a</span> × <span class="k">x</span> + <span class="k">b</span></div>
+<div class="mind-tiles" id="mind-tiles"></div>
+<div class="mind-pings" id="mind-pings"></div>
+<div class="mind-ticker"><div class="mind-tape" id="mind-tape"></div></div>
+<svg class="mind-wires" id="mind-wires"></svg>
+</div>
+<div class="mind-steps">
+<div class="mind-step" data-s="0"><div class="mind-card"><p class="kicker">Inside one engineer's head</p><h2>Let's run one line of code.</h2><p>Multiply, add, done. A computer does it billions of times a second.</p><p class="mind-cue">Scroll ↓</p></div></div>
+<div class="mind-step" data-s="1"><div class="mind-card"><h2>Simple? Not up here.</h2><p>To me, that one line is a dozen small decisions, and they all want attention at once. Which unit runs it? How wide? Will memory keep up? Will it even fit on the chip?</p></div></div>
+<div class="mind-step" data-s="2"><div class="mind-card"><h2>Then the running commentary starts.</h2><p>Every decision opens three more ideas. Some are good. Most arrive at the wrong moment.</p></div></div>
+<div class="mind-step" data-s="3"><div class="mind-card"><h2>And the world keeps pinging.</h2><p>A new board arrives. A reviewer replies. A student has a quick question. Something shinier always shows up.</p></div></div>
+<div class="mind-step" data-s="4"><div class="mind-card"><h2>So I give it a schedule.</h2><p>Every decision gets a slot. Loads first, then the multiply on a DSP, then the add, then the store. One result leaves the pipeline every clock cycle.</p><button class="btn outline mind-again" type="button" id="mind-again">Scramble it again</button></div></div>
+<div class="mind-step" data-s="5"><div class="mind-card"><h2>That's the job.</h2><p>Take a pile of things that all want attention at once and turn it into hardware that runs them in order, every cycle. Here it is, done nine different ways.</p><a class="btn mind-go" href="#work">See the papers ↓</a></div></div>
+</div>
+</section>
+
+
 <section class="band" id="work"><div class="wrap">
 <div class="head">
 <div><p class="kicker">Interactive research</p><h2>Play with the research</h2>
@@ -141,6 +161,7 @@
 </div></footer>
 
 <script src="/assets/site.js"></script>
+<script src="/assets/mind.js"></script>
 <script src="/assets/stats.js" defer></script>
 </body>
 </html>
